@@ -1,0 +1,19 @@
+<svg width="375" height="178" viewBox="0 0 375 178" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="375" height="162.353" transform="matrix(-0.999224 0.0393947 -0.00267249 -0.999996 375 162.352)" fill="url(#paint0_linear_1201_68797)"/>
+<defs>
+<linearGradient id="paint0_linear_1201_68797" x1="187.5" y1="0" x2="187.5" y2="162.353" gradientUnits="userSpaceOnUse">
+<stop stop-color="#03111F"/>
+<stop offset="0.1" stop-color="#051E35"/>
+<stop offset="0.22" stop-color="#0A3F6F"/>
+<stop offset="0.36" stop-color="#1373CB"/>
+<stop offset="0.46" stop-color="#1890FF"/>
+<stop offset="0.55" stop-color="#3A9BF9"/>
+<stop offset="0.65" stop-color="#77AFEF"/>
+<stop offset="0.73" stop-color="#A0BCE8"/>
+<stop offset="0.82" stop-color="#D4E1F7"/>
+<stop offset="0.9" stop-color="#F0F5FF"/>
+<stop offset="0.96" stop-color="#FBFDFF"/>
+<stop offset="1" stop-color="white"/>
+</linearGradient>
+</defs>
+</svg>

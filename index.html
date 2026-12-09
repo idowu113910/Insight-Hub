@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="./src/assets/logo.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>insighthub</title>
+
+    <!-- Sets the saved light/dark theme before the page is drawn, so it does
+         not flash the wrong colours while it loads. Dark is only applied on
+         the app pages: keep this list the same as APP_PATHS in
+         src/layout/Theme.ts. -->
+    <script>
+      (function () {
+        try {
+          var appPaths = [
+            "/login",
+            "/signup",
+            "/dashboard",
+            "/data",
+            "/analytics",
+            "/more",
+            "/performance",
+            "/settings",
+          ];
+          var path = location.pathname.replace(/\/+$/, "") || "/";
+          var isApp = appPaths.some(function (p) {
+            return path === p || path.indexOf(p + "/") === 0;
+          });
+
+          var p = localStorage.getItem("insightshub-theme");
+          // Light is the default: dark only on an app page, and only when it was
+          // chosen, or when "system" was chosen and the device is dark (the same
+          // rule as Theme.ts)
+          var dark =
+            isApp &&
+            (p === "dark" ||
+              (p === "system" &&
+                matchMedia("(prefers-color-scheme: dark)").matches));
+          if (dark) {
+            document.documentElement.classList.add("dark");
+            document.documentElement.style.colorScheme = "dark";
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
