@@ -1,6 +1,7 @@
 import clock from "../assets/time.svg";
 import { RiDeleteBin6Line } from "react-icons/ri";
-import check from "../assets/mark.svg"
+import check from "../assets/mark.svg";
+import yellow from "../assets/yellow color.svg";
 
 const Notification = () => {
   return (
@@ -109,10 +110,41 @@ const Notification = () => {
 
         <div className="border border-[#E7F0F8] w-78 ml-2 mt-6"></div>
 
+        <div className="flex gap-4 mt-12">
+          <img src={yellow} alt="" />
+
+          <div className="flex flex-col w-38.5">
+            <h2 className="font-normal text-[14px] text-[#121212]">
+              High error rate in Batch processing
+            </h2>
+
+            <p className="font-normal text-[12px] text-[#73818C]">
+              The error rate of batch processing has exceeded the threshold of
+              5%.
+            </p>
+          </div>
+
+          <div className="flex gap-4 items-center mt-2">
+            <button
+              className="bg-[#1890FF] w-14.5 h-8 rounded-lg border 
+            border-[#E7F0F8] py-1.25 px-3 font-normal text-[14px] text-white"
+            >
+              Read
+            </button>
+
+            <RiDeleteBin6Line className="text-[#121212]" />
+          </div>
+        </div>
+
+        <div className="border border-[#E7F0F8] w-78 ml-2 mt-6"></div>
 
         <div className="flex justify-between mt-8">
-            <p className="border border-[#E7F0F8] w-31.5 h-8 rounded-lg py-1.25 px-3  font-normal text-[14px] text-[#121212] whitespace-nowrap">Mark all as read</p>
-            <p className="font-medium text-[#1890FF] text-[14px]">View all alerts</p>
+          <p className="border border-[#E7F0F8] w-31.5 h-8 rounded-lg py-1.25 px-3  font-normal text-[14px] text-[#121212] whitespace-nowrap">
+            Mark all as read
+          </p>
+          <p className="font-medium text-[#1890FF] text-[14px]">
+            View all alerts
+          </p>
         </div>
       </div>
     </>

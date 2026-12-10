@@ -20,6 +20,96 @@ import logo from "../assets/logo.svg";
 import dollar from "../assets/dollar sign.svg";
 import c2 from "../assets/chart 2.svg";
 
+/* ========================================================================== */
+/*                                  AUTH API                                  */
+/* ========================================================================== */
+
+const API_URL = "https://insighthub-backend-8f6u.onrender.com/api/auth";
+
+// A sleeping server can take a while to answer the first request
+const REQUEST_TIMEOUT_MS = 60_000;
+
+// Where the login token is saved, if the backend sends one back
+const TOKEN_KEY = "insightshub-token";
+
+type RegisterDetails = {
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  country: string;
+  business: string;
+  tag: string;
+  password: string;
+};
+
+// The request bodies. If the backend expects different field names
+// (e.g. "otp" instead of "code"), change them HERE only.
+const registerBody = (details: RegisterDetails) => ({
+  ...details,
+  phone: details.phone || undefined, // left out when empty
+});
+const verifyBody = (email: string, code: string) => ({ email, code });
+const resendBody = (email: string) => ({ email });
+
+type ApiResponse = {
+  success?: boolean;
+  message?: string;
+  error?: string;
+  errors?: (string | { message?: string; msg?: string })[];
+  token?: string;
+  accessToken?: string;
+  data?: { token?: string; accessToken?: string };
+};
+
+const postAuth = async (
+  endpoint: "register" | "verify" | "resend-verification",
+  body: object,
+): Promise<ApiResponse> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_URL}/${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch {
+    throw new Error(
+      controller.signal.aborted
+        ? "The server took too long to respond. Please try again."
+        : "Could not reach the server. Check your connection and try again.",
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const data = ((await response.json().catch(() => null)) ?? {}) as ApiResponse;
+
+  if (!response.ok || data.success === false) {
+    const first = Array.isArray(data.errors) ? data.errors[0] : undefined;
+    const detail =
+      typeof first === "string" ? first : (first?.message ?? first?.msg);
+
+    throw new Error(
+      detail ||
+        data.message ||
+        data.error ||
+        `Request failed (${response.status}). Please try again.`,
+    );
+  }
+
+  return data;
+};
+
+const getErrorMessage = (error: unknown) =>
+  error instanceof Error
+    ? error.message
+    : "Something went wrong. Please try again.";
+
 // The password checklist: add, remove or edit rules here and the list follows
 const passwordRules = [
   { label: "8 characters", test: (p: string) => p.length >= 8 },
@@ -28,6 +118,11 @@ const passwordRules = [
   { label: "Number", test: (p: string) => /\d/.test(p) },
   { label: "Special character", test: (p: string) => /[^A-Za-z0-9]/.test(p) },
 ];
+
+// Hides the app footer (the one in parts/Footer, rendered by AppLayout) while
+// the verify screen is showing. It targets the data-app-footer attribute added
+// in Footer.tsx.
+const HIDE_FOOTER_CSS = "[data-app-footer] { display: none !important; }";
 
 /* ========================================================================== */
 /*                         COUNTRIES: NAME, CODE, FLAG                        */
@@ -651,8 +746,11 @@ const CountryDropdown = ({ id, value, onChange }: CountryDropdownProps) => {
 /*                              VERIFY SCREEN                                 */
 /* ========================================================================== */
 // Shown after Continue, inside the same page and route. The user types the
-// 6-digit code that was sent to their email. When Verify is clicked, the code
-// boxes fade out and the user is taken straight to the /home page.
+// 6-digit code that was sent to their email. When Verify is clicked:
+//   1) the code boxes fade out
+//   2) a blue loading spinner shows while the backend checks the code
+//   3) correct code: go to /dashboard
+//      wrong code: the boxes come back with the error message
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -672,13 +770,15 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const navigate = useNavigate();
 
-  // verifying: the code boxes are fading out
-  // verified:  the code boxes are gone and the user is being sent to /home
-  const [verifying, setVerifying] = useState(false);
-  const [verified, setVerified] = useState(false);
+  const [verifying, setVerifying] = useState(false); // fading out or checking
+  const [loading, setLoading] = useState(false); // spinner is showing
+  const [resending, setResending] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const contentRef = useRef<HTMLDivElement>(null);
   const fadeTween = useRef<gsap.core.Tween | null>(null);
+  const mounted = useRef(true);
 
   // Start with the first box focused
   useEffect(() => {
@@ -692,17 +792,30 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
     return () => clearTimeout(timer);
   }, [seconds]);
 
-  // Stop the fade if the screen is left halfway through it
+  // Remember if the screen was left, so a late reply does nothing
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
       fadeTween.current?.kill();
     };
   }, []);
+
+  // While the loading screen is showing, the page behind can't scroll
+  useEffect(() => {
+    if (!loading) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [loading]);
 
   const complete = digits.every((d) => d !== "");
 
   const handleChange = (index: number, raw: string) => {
     const value = raw.replace(/\D/g, "").slice(-1);
+    setError("");
 
     setDigits((prev) => {
       const next = [...prev];
@@ -731,6 +844,8 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
   // Pasting a whole code fills every box at once
   const handlePaste = (e: ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
+    if (verifying) return;
+
     const pasted = e.clipboardData
       .getData("text")
       .replace(/\D/g, "")
@@ -741,53 +856,94 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
     pasted.split("").forEach((d, i) => {
       next[i] = d;
     });
+    setError("");
     setDigits(next);
     inputs.current[Math.min(pasted.length, CODE_LENGTH - 1)]?.focus();
   };
 
-  const handleResend = () => {
-    if (seconds > 0) return;
-    setDigits(Array(CODE_LENGTH).fill(""));
-    setSeconds(RESEND_SECONDS);
-    inputs.current[0]?.focus();
-    // TODO: ask your backend to send a new code
+  const handleResend = async () => {
+    if (seconds > 0 || resending || verifying) return;
+
+    setResending(true);
+    setError("");
+    setNotice("");
+
+    try {
+      await postAuth("resend-verification", resendBody(email));
+      if (!mounted.current) return;
+
+      setDigits(Array(CODE_LENGTH).fill(""));
+      setSeconds(RESEND_SECONDS);
+      setNotice("A new code has been sent to your email.");
+      inputs.current[0]?.focus();
+    } catch (err) {
+      if (mounted.current) setError(getErrorMessage(err));
+    } finally {
+      if (mounted.current) setResending(false);
+    }
   };
 
-  const handleVerify = (e: FormEvent) => {
+  const handleVerify = async (e: FormEvent) => {
     e.preventDefault();
-    if (!complete || verifying || verified) return;
-
-    const code = digits.join("");
-    // TODO: send `code` and `email` to your backend to verify the account, and
-    // only run the steps below once it confirms the code is correct
-    void code;
+    if (!complete || verifying) return;
 
     setVerifying(true);
+    setError("");
+    setNotice("");
 
     const reduceMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    // 1) The code boxes fade out. 2) They are removed. 3) Go to /home.
-    fadeTween.current = gsap.to(contentRef.current, {
-      autoAlpha: 0,
-      y: -8,
-      duration: reduceMotion ? 0 : 0.35,
-      ease: "power2.in",
-      onComplete: () => {
-        setVerified(true);
-        setVerifying(false);
-        // A new account has not clicked Connect yet, so clear the saved flag
-        // the home page reads. It then opens in its empty, not-connected state.
-        try {
-          window.localStorage.removeItem(HOME_CONNECTED_KEY);
-        } catch {
-          // storage blocked: nothing to clear
-        }
-        navigate("/home");
-        window.scrollTo(0, 0);
-      },
+    // 1) Fade the code boxes out
+    await new Promise<void>((resolve) => {
+      fadeTween.current = gsap.to(contentRef.current, {
+        autoAlpha: 0,
+        y: -8,
+        duration: reduceMotion ? 0 : 0.35,
+        ease: "power2.in",
+        onComplete: () => resolve(),
+      });
     });
+
+    // 2) Show the spinner and ask the backend
+    setLoading(true);
+
+    try {
+      const result = await postAuth(
+        "verify",
+        verifyBody(email, digits.join("")),
+      );
+      if (!mounted.current) return;
+
+      const token =
+        result.token ??
+        result.accessToken ??
+        result.data?.token ??
+        result.data?.accessToken;
+
+      try {
+        if (token) window.localStorage.setItem(TOKEN_KEY, token);
+        // A new account has not clicked Connect yet, so the dashboard opens
+        // in its empty, not-connected state
+        window.localStorage.removeItem(HOME_CONNECTED_KEY);
+      } catch {
+        // storage blocked: carry on
+      }
+
+      // 3) Success
+      navigate("/dashboard");
+      window.scrollTo(0, 0);
+    } catch (err) {
+      if (!mounted.current) return;
+
+      // 3) Failed: bring the boxes back and show why
+      gsap.set(contentRef.current, { clearProps: "all" });
+      setLoading(false);
+      setVerifying(false);
+      setError(getErrorMessage(err));
+      inputs.current[0]?.focus();
+    }
   };
 
   return (
@@ -818,65 +974,95 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
         </p>
       </div>
 
-      {/* The code boxes, Verify button and resend line. They fade out together
-          when Verify is clicked and are removed once the fade is done. */}
-      {!verified && (
-        <div ref={contentRef} aria-hidden={verifying || undefined}>
-          <form onSubmit={handleVerify} className="mt-6">
-            <div
-              className={`grid grid-cols-6 gap-2 ${
-                verifying ? "pointer-events-none" : ""
-              }`}
-              aria-label="Verification code"
-            >
-              {digits.map((digit, index) => (
-                <input
-                  key={index}
-                  ref={(el) => {
-                    inputs.current[index] = el;
-                  }}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete={index === 0 ? "one-time-code" : "off"}
-                  maxLength={1}
-                  value={digit}
-                  readOnly={verifying}
-                  aria-label={`Digit ${index + 1}`}
-                  onChange={(e) => handleChange(index, e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(index, e)}
-                  onPaste={handlePaste}
-                  onFocus={(e) => e.target.select()}
-                  className="h-12 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] text-center text-[18px] font-semibold text-[#121212] outline-none focus:border-[#1890FF]"
-                />
-              ))}
-            </div>
+      {/* The code boxes, Verify button and resend line fade out together */}
+      <div ref={contentRef} aria-hidden={verifying || undefined}>
+        <form onSubmit={handleVerify} className="mt-6">
+          <div
+            className={`grid grid-cols-6 gap-2 ${
+              verifying ? "pointer-events-none" : ""
+            }`}
+            aria-label="Verification code"
+          >
+            {digits.map((digit, index) => (
+              <input
+                key={index}
+                ref={(el) => {
+                  inputs.current[index] = el;
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={index === 0 ? "one-time-code" : "off"}
+                maxLength={1}
+                value={digit}
+                readOnly={verifying}
+                aria-label={`Digit ${index + 1}`}
+                aria-invalid={error ? true : undefined}
+                onChange={(e) => handleChange(index, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(index, e)}
+                onPaste={handlePaste}
+                onFocus={(e) => e.target.select()}
+                className="h-12 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] text-center text-[18px] font-semibold text-[#121212] outline-none focus:border-[#1890FF]"
+              />
+            ))}
+          </div>
 
+          {error && (
+            <p
+              role="alert"
+              className="mt-3 text-center text-[12px] leading-5 text-[#E74C3C]"
+            >
+              {error}
+            </p>
+          )}
+          {notice && (
+            <p
+              role="status"
+              className="mt-3 text-center text-[12px] leading-5 text-[#237A3B]"
+            >
+              {notice}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={!complete || verifying}
+            className="mt-6 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Verify
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-[12px] font-normal leading-5 text-[#73818C]">
+          Didn't get the code?{" "}
+          {seconds > 0 ? (
+            <span className="text-[14px] text-[#73818C]">
+              Resend in {seconds}s
+            </span>
+          ) : (
             <button
-              type="submit"
-              disabled={!complete || verifying}
-              className="mt-6 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              onClick={handleResend}
+              disabled={verifying || resending}
+              className="cursor-pointer text-[14px] font-normal text-[#1890FF] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Verify
+              {resending ? "Sending..." : "Resend code"}
             </button>
-          </form>
+          )}
+        </p>
+      </div>
 
-          <p className="mt-6 text-center text-[12px] font-normal leading-5 text-[#73818C]">
-            Didn't get the code?{" "}
-            {seconds > 0 ? (
-              <span className="text-[14px] text-[#73818C]">
-                Resend in {seconds}s
-              </span>
-            ) : (
-              <button
-                type="button"
-                onClick={handleResend}
-                disabled={verifying}
-                className="cursor-pointer text-[14px] font-normal text-[#1890FF]"
-              >
-                Resend code
-              </button>
-            )}
-          </p>
+      {/* The loading screen: a white layer with a blue spinner */}
+      {loading && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-white"
+        >
+          <span
+            aria-hidden="true"
+            className="size-10 animate-spin rounded-full border-4 border-[#1890FF]/20 border-t-[#1890FF] motion-reduce:animate-[spin_2s_linear_infinite]"
+          />
+          <span className="sr-only">Verifying your email, please wait</span>
         </div>
       )}
     </>
@@ -910,6 +1096,9 @@ const SignUp = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+  const mounted = useRef(true);
 
   // Which screen is showing. The route stays the same for both.
   const [verifyEmail, setVerifyEmail] = useState<string>(getInitialVerifyEmail);
@@ -981,34 +1170,55 @@ const SignUp = () => {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  const handleSubmit = (e: FormEvent) => {
+  // Remember if the page was left while registering
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!isValid) return;
+    if (!isValid || submitting) return;
 
     // Full phone number, e.g. "+2349012345678" (a leading 0 is dropped)
     const digits = phone.trim().replace(/^0+/, "");
     const fullPhone = digits ? `${dialCode}${digits}` : "";
+    const address = email.trim();
 
-    const payload = {
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      email: email.trim(),
-      phone: fullPhone,
-      country,
-      business,
-      tag,
-      password,
-    };
+    setSubmitting(true);
+    setFormError("");
 
-    // TODO: send `payload` to your backend, then show the verify screen once
-    // it succeeds.
-    void payload;
-    openVerify(email.trim());
+    try {
+      await postAuth(
+        "register",
+        registerBody({
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          email: address,
+          phone: fullPhone,
+          country,
+          business,
+          tag,
+          password,
+        }),
+      );
+      if (mounted.current) openVerify(address);
+    } catch (err) {
+      if (mounted.current) setFormError(getErrorMessage(err));
+    } finally {
+      if (mounted.current) setSubmitting(false);
+    }
   };
 
   return (
     // Desktop (1280px and up): two columns. Below that: one centred column.
     <div className="geist min-h-dvh w-full overflow-x-hidden bg-white xl:grid xl:grid-cols-[minmax(0,735fr)_minmax(0,705fr)]">
+      {/* Hides the app footer on the verify screen only. It exists only while
+          step is "verify", so the footer comes back on the form. */}
+      {step === "verify" && <style>{HIDE_FOOTER_CSS}</style>}
+
       {/* ------------------------- Left panel (desktop only) ------------------------- */}
       <aside className="relative hidden flex-col overflow-hidden bg-[#FAFBFC] xl:flex">
         {/* Dotted background at the top, fading downward */}
@@ -1399,17 +1609,38 @@ const SignUp = () => {
                   </div>
                 </div>
 
-                {/* Disabled until the form is complete, then opens the verify screen */}
+                {/* Error from the register endpoint */}
+                {formError && (
+                  <p
+                    role="alert"
+                    className="mt-4 text-center text-[12px] leading-5 text-[#E74C3C]"
+                  >
+                    {formError}
+                  </p>
+                )}
+
+                {/* Registers the account, then opens the verify screen */}
                 <button
                   type="submit"
-                  disabled={!isValid}
+                  disabled={!isValid || submitting}
                   aria-describedby={
                     started && !isValid ? "continue-hint" : undefined
                   }
                   className="mt-4 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Continue
+                  {submitting ? "Creating account..." : "Continue"}
                 </button>
+
+                {/* For someone who pressed Back after the code was sent */}
+                {verifyEmail !== "" && verifyEmail === email.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => openVerify(verifyEmail)}
+                    className="mt-2 w-full cursor-pointer text-center text-[12px] text-[#1890FF]"
+                  >
+                    Already have a code? Enter it
+                  </button>
+                )}
 
                 {/* Tells the person exactly what is still missing */}
                 {started && !isValid && (
@@ -1446,7 +1677,7 @@ const SignUp = () => {
               <p className="mt-6 text-center text-[12px] font-normal leading-5 text-[#73818C]">
                 Already have an account?{" "}
                 <Link
-                  to="/signin"
+                  to="/login"
                   className="text-[14px] font-normal text-[#1890FF]"
                 >
                   Sign in

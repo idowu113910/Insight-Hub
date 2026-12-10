@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import dot from "../assets/webp/dot.webp";
@@ -26,6 +27,35 @@ const toSrcSet = (url: string) => url.replace(/ /g, "%20");
 
 const Features = () => {
   const rootRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  // Loading screen shown the moment "Get Started for Free" is clicked
+  const [isLoading, setIsLoading] = useState(false);
+  const loadingTimer = useRef<number>(0);
+
+  const handleGetStarted = () => {
+    if (isLoading) return; // ignore double clicks
+    setIsLoading(true);
+
+    // show the spinner screen briefly, then go to the sign up page
+    loadingTimer.current = window.setTimeout(() => {
+      navigate("/signup");
+      window.scrollTo(0, 0);
+    }, 1500);
+  };
+
+  // Lock page scroll while the loading screen is up, and release it on leave
+  useEffect(() => {
+    document.body.style.overflow = isLoading ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isLoading]);
+
+  // Cancel the pending navigation if the page is left early
+  useEffect(() => {
+    return () => window.clearTimeout(loadingTimer.current);
+  }, []);
 
   // GSAP: animations that play when each part is scrolled to (skipped for
   // people who prefer reduced motion)
@@ -307,6 +337,18 @@ const Features = () => {
 
   return (
     <div ref={rootRef} className="geist bg-white">
+      {/* Full-screen loading screen (shown after "Get Started for Free") */}
+      {isLoading && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-white"
+        >
+          <div className="size-12 animate-spin rounded-full border-4 border-[#E7F0F8] border-t-[#1890FF]" />
+          <span className="sr-only">Loading, please wait</span>
+        </div>
+      )}
+
       {/* Hero */}
       <section className="relative isolate overflow-hidden px-4 pt-6 pb-4 md:px-8 md:pt-9 xl:pt-32">
         {/* Dotted background */}
@@ -349,6 +391,10 @@ const Features = () => {
             </button>
             <button
               type="button"
+              onClick={() => {
+                navigate("/pricing");
+                window.scrollTo(0, 0); // open the Pricing page from the top
+              }}
               className="cursor-pointer rounded-lg border border-[#E7F0F8] bg-white px-3 py-1.25 text-[14px] font-normal text-[#121212] transition-colors duration-200 hover:border-[#1890FF] hover:text-[#1890FF] focus-visible:border-[#1890FF] focus-visible:text-[#1890FF] focus-visible:outline-none"
             >
               View pricing
@@ -459,10 +505,13 @@ const Features = () => {
           >
             Try InsightsHub free for 30 days. No credit card. No commitment.
           </p>
+
           <button
             data-cta-item
             type="button"
-            className="mt-6 h-8 w-fit cursor-pointer whitespace-nowrap rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#1A1A1A]"
+            onClick={handleGetStarted}
+            disabled={isLoading}
+            className="mt-6 inline-flex h-8 w-fit cursor-pointer items-center justify-center whitespace-nowrap rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#1A1A1A] disabled:cursor-not-allowed"
           >
             Get Started for Free
           </button>

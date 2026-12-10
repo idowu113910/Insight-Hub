@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { IoCheckmarkDoneOutline } from "react-icons/io5";
@@ -81,6 +82,35 @@ const toSrcSet = (url: string) => url.replace(/ /g, "%20");
 const Pricing = () => {
   const [billing, setBilling] = useState<Billing>("annually");
   const pageRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+
+  // Loading screen shown the moment "Get Started for Free" is clicked
+  const [isLoading, setIsLoading] = useState(false);
+  const loadingTimer = useRef<number>(0);
+
+  const handleGetStarted = () => {
+    if (isLoading) return; // ignore double clicks
+    setIsLoading(true);
+
+    // show the spinner screen briefly, then go to the home page
+    loadingTimer.current = window.setTimeout(() => {
+      navigate("/signup");
+      window.scrollTo(0, 0);
+    }, 1500);
+  };
+
+  // Lock page scroll while the loading screen is up, and release it on leave
+  useEffect(() => {
+    document.body.style.overflow = isLoading ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isLoading]);
+
+  // Cancel the pending navigation if the page is left early
+  useEffect(() => {
+    return () => window.clearTimeout(loadingTimer.current);
+  }, []);
 
   // ---- GSAP scroll-trigger animations ----
   // useLayoutEffect sets the hidden start state before the browser paints,
@@ -161,6 +191,18 @@ const Pricing = () => {
       ref={pageRef}
       className="geist relative isolate overflow-hidden bg-white"
     >
+      {/* Full-screen loading screen (shown after "Get Started for Free") */}
+      {isLoading && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-white"
+        >
+          <div className="size-12 animate-spin rounded-full border-4 border-[#E7F0F8] border-t-[#1890FF]" />
+          <span className="sr-only">Loading, please wait</span>
+        </div>
+      )}
+
       {/* Dots behind the top of the page only */}
       <img
         src={dot}
@@ -352,7 +394,9 @@ const Pricing = () => {
           <button
             data-cta-item
             type="button"
-            className="mt-6 h-8 w-fit cursor-pointer whitespace-nowrap rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#1A1A1A]"
+            onClick={handleGetStarted}
+            disabled={isLoading}
+            className="mt-6 h-8 w-fit cursor-pointer whitespace-nowrap rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#1A1A1A] disabled:cursor-not-allowed"
           >
             Get Started for Free
           </button>

@@ -6,6 +6,16 @@ import ig from "../assets/ig.svg";
 import linkedin from "../assets/in.svg";
 import send from "../assets/send.svg";
 
+// Scrolls the page back to the top. It jumps instantly instead of gliding for
+// people who have "reduce motion" turned on in their device settings.
+const scrollToTop = () => {
+  const reduceMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  ).matches;
+
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+};
+
 const Footer = () => {
   return (
     // md:hidden: shown on phones only, hidden from tablet (768px) up
@@ -28,13 +38,19 @@ const Footer = () => {
               worldwide.
             </p>
 
-            <div className="flex gap-2.5 items-center mt-8 md:mt-auto md:pt-8">
+            {/* The image and the text are one button: tapping either scrolls
+                to the top. w-fit keeps the tap area to just these two. */}
+            <button
+              type="button"
+              onClick={scrollToTop}
+              className="mt-8 flex w-fit cursor-pointer items-center gap-2.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1890FF] md:mt-auto md:pt-8"
+            >
               <img src={top} alt="" className="w-8 h-[31.01px]" />
 
-              <p className="font-medium text-[14px] text-[#121212]">
+              <span className="font-medium text-[14px] text-[#121212]">
                 Back to top
-              </p>
-            </div>
+              </span>
+            </button>
           </div>
 
           {/* Links + newsletter column */}
@@ -95,7 +111,7 @@ const Footer = () => {
                 {/* Legal is not shown in the tablet design, so it is hidden between md and xl */}
                 <div className="flex flex-col gap-2.5 md:hidden xl:flex">
                   <h2 className="font-medium text-[#121212] text-[16px]">
-                    Lwgal
+                    Legal
                   </h2>
 
                   <p className="font-normal text-[#73818C] text-[14px]">

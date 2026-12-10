@@ -17,6 +17,7 @@ import Settings from "./app/Settings";
 import More from "./app/More";
 import Notification from "./app/Notification";
 import Integration from "./app/Integration";
+import Error from "./app/Error";
 
 function App() {
   return (
@@ -30,11 +31,12 @@ function App() {
           <Route path="/contact" element={<ContactUs />} />
         </Route>
 
+        {/* Sign in and sign up: no layout around them, so no footer */}
+        <Route path="/login" element={<SignIn />} />
+        <Route path="/signup" element={<SignUp />} />
+
         {/* App pages: the footer from parts/ on phones, no navbar */}
         <Route element={<AppLayout />}>
-          <Route path="/login" element={<SignIn />} />
-          <Route path="/signup" element={<SignUp />} />
-
           {/* The signed-in pages: the sidebar on desktop links all of them */}
           <Route element={<DashboardLayout />}>
             <Route path="/dashboard" element={<MainHome />} />
@@ -45,6 +47,7 @@ function App() {
             <Route path="/settings" element={<Settings />} />
             <Route path="/notification" element={<Notification />} />
             <Route path="/integration" element={<Integration />} />
+            <Route path="/error" element={<Error />} />
           </Route>
         </Route>
       </Routes>

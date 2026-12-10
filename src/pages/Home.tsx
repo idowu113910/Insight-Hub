@@ -224,6 +224,34 @@ const Home = () => {
   const total = testimonials.length;
   const navigate = useNavigate();
 
+  // Loading screen shown after "Get Started for Free" is clicked
+  const [isLoading, setIsLoading] = useState(false);
+  const loadingTimer = useRef<number>(0);
+
+  const handleGetStarted = () => {
+    if (isLoading) return; // ignore double clicks
+    setIsLoading(true);
+
+    // show the spinner screen briefly, then go to the sign up page
+    loadingTimer.current = window.setTimeout(() => {
+      navigate("/signup");
+      window.scrollTo(0, 0);
+    }, 1500);
+  };
+
+  // Lock page scroll while the loading screen is up, and release it on leave
+  useEffect(() => {
+    document.body.style.overflow = isLoading ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isLoading]);
+
+  // Cancel the pending navigation if the page is left early
+  useEffect(() => {
+    return () => window.clearTimeout(loadingTimer.current);
+  }, []);
+
   const [visible, setVisible] = useState(getVisibleCount);
 
   useEffect(() => {
@@ -580,6 +608,18 @@ const Home = () => {
 
   return (
     <>
+      {/* Full-screen loading screen (shown after "Get Started for Free") */}
+      {isLoading && (
+        <div
+          role="status"
+          aria-live="assertive"
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-white"
+        >
+          <div className="size-12 animate-spin rounded-full border-4 border-[#E7F0F8] border-t-[#1890FF]" />
+          <span className="sr-only">Loading, please wait</span>
+        </div>
+      )}
+
       <section className="relative isolate overflow-hidden px-4 pt-6 pb-6 md:pt-10 xl:pt-25">
         {/* Dotted background */}
         <img
@@ -621,11 +661,10 @@ const Home = () => {
               Book a Demo
             </button>
             <button
-              onClick={() => {
-                navigate("/signup");
-              }}
               type="button"
-              className="cursor-pointer rounded-lg border border-[#0050B3] bg-[#1890FF] px-3 py-1.25 text-[14px] font-normal text-white transition-colors duration-200 hover:bg-[#096DD9] focus-visible:bg-[#096DD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1890FF]"
+              onClick={handleGetStarted}
+              disabled={isLoading}
+              className="cursor-pointer rounded-lg border border-[#0050B3] bg-[#1890FF] px-3 py-1.25 text-[14px] font-normal text-white transition-colors duration-200 hover:bg-[#096DD9] focus-visible:bg-[#096DD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1890FF] disabled:cursor-not-allowed"
             >
               Get Started for Free
             </button>
@@ -1200,7 +1239,9 @@ const Home = () => {
             </button>
             <button
               type="button"
-              className="cursor-pointer rounded-lg border border-[#0050B3] bg-[#1890FF] px-3 py-1.25 text-[14px] font-normal text-white transition-colors duration-200 hover:bg-[#096DD9] focus-visible:bg-[#096DD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1890FF]"
+              onClick={handleGetStarted}
+              disabled={isLoading}
+              className="cursor-pointer rounded-lg border border-[#0050B3] bg-[#1890FF] px-3 py-1.25 text-[14px] font-normal text-white transition-colors duration-200 hover:bg-[#096DD9] focus-visible:bg-[#096DD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1890FF] disabled:cursor-not-allowed"
             >
               Get Started for Free
             </button>

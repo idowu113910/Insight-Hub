@@ -1,4 +1,7 @@
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { CiSettings } from "react-icons/ci";
+import { FiLogOut } from "react-icons/fi";
 import { RiArrowDownSLine } from "react-icons/ri";
 import speed from "../assets/dashboard-speed-01.svg";
 import MJ from "../assets/MJ.svg";
@@ -9,8 +12,56 @@ type MoreProps = {
   onNavigate?: (path: string) => void;
 };
 
+// Where Log out sends you. Change this to your real login route.
+const LOGIN_PATH = "/login";
+
 // The card that slides up from the footer's More button
 const More = ({ onNavigate }: MoreProps) => {
+  const { pathname } = useLocation();
+
+  // The Log out row under the user row: opens when the name is tapped
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userAreaRef = useRef<HTMLDivElement>(null);
+  const userButtonRef = useRef<HTMLButtonElement>(null);
+
+  // The Log out row folds away when the page changes
+  useEffect(() => {
+    setUserMenuOpen(false);
+  }, [pathname]);
+
+  // It also closes when you tap outside it (this includes the dim layer and
+  // the footer buttons, so it is folded away when the card closes) or press
+  // Escape
+  useEffect(() => {
+    if (!userMenuOpen) return;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (!userAreaRef.current?.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setUserMenuOpen(false);
+        userButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [userMenuOpen]);
+
+  const handleLogout = () => {
+    // TODO: sign the user out here (clear the saved token / session, or call
+    // your backend's logout), then go to the login page.
+    setUserMenuOpen(false);
+    onNavigate?.(LOGIN_PATH);
+  };
+
   return (
     <div
       className="flex min-h-61.5 w-full flex-col gap-5 rounded-[20px] bg-white px-8
@@ -41,25 +92,64 @@ const More = ({ onNavigate }: MoreProps) => {
 
       <div className="w-full border border-[#E7F0F8]"></div>
 
-      {/* User row: the email shortens with "..." instead of pushing the icons out */}
-      <div className="mt-4 flex w-full items-center gap-4">
-        <img src={MJ} alt="" className="h-9 w-9 shrink-0" />
+      {/* User row: tapping the name opens the Log out row under it. The email
+          shortens with "..." instead of pushing the icons out. */}
+      <div ref={userAreaRef} className="mt-4 w-full">
+        <div className="flex w-full items-center gap-4">
+          <button
+            ref={userButtonRef}
+            type="button"
+            aria-haspopup="true"
+            aria-expanded={userMenuOpen}
+            aria-controls="more-user-menu"
+            onClick={() => setUserMenuOpen((prev) => !prev)}
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1890FF]"
+          >
+            <img src={MJ} alt="" className="h-9 w-9 shrink-0" />
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <h4 className="truncate text-[14px] font-normal text-[#121212]">
-            Maria Johnson
-          </h4>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-[14px] font-normal text-[#121212]">
+                Maria Johnson
+              </span>
 
-          <p className="truncate text-[12px] font-normal text-[#73818C]">
-            Mariajohnson32@gmail.com
-          </p>
+              <span className="truncate text-[12px] font-normal text-[#73818C]">
+                Mariajohnson32@gmail.com
+              </span>
+            </span>
+
+            <RiArrowDownSLine
+              aria-hidden="true"
+              className={`shrink-0 text-[#121212] transition-transform duration-200 ${
+                userMenuOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          <div className="flex shrink-0 items-center gap-4">
+            {/* Light / dark mode: the same toggle as in the sidebar */}
+            <ThemeToggle />
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-4">
-          <RiArrowDownSLine aria-hidden="true" className="text-[#121212]" />
-
-          {/* Light / dark mode: the same toggle as in the sidebar */}
-          <ThemeToggle />
+        {/* Log out row: it slides open under the user row */}
+        <div
+          id="more-user-menu"
+          className={`grid transition-[grid-template-rows,visibility] duration-200 ease-out motion-reduce:transition-none ${
+            userMenuOpen
+              ? "visible grid-rows-[1fr]"
+              : "invisible grid-rows-[0fr]"
+          }`}
+        >
+          <div className="overflow-hidden">
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-3 flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-[14px] font-normal text-[#E74C3C] outline-none hover:bg-[#FDECEC] focus-visible:ring-2 focus-visible:ring-[#E74C3C]"
+            >
+              <FiLogOut size={16} aria-hidden="true" />
+              Log out
+            </button>
+          </div>
         </div>
       </div>
     </div>

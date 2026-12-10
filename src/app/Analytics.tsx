@@ -3,13 +3,12 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import type { IconType } from "react-icons";
 import gsap from "gsap";
 import NavBar from "../parts/NavBar";
-import {
-  FiAlertCircle,
-  FiBell,
-  FiPieChart,
-  FiSidebar,
-  FiTrendingUp,
-} from "react-icons/fi";
+// The bell with the Alerts screen. It is the same component the phone and
+// tablet NavBar uses, so the bell works the same on desktop.
+// If your file lives somewhere else, change this path.
+import NotificationBell from "../parts/NotificationBell";
+import SidebarToggle from "../layout/SidebarToggle";
+import { FiAlertCircle, FiPieChart, FiTrendingUp } from "react-icons/fi";
 import { GoCheck, GoChevronDown } from "react-icons/go";
 import { LuArrowUpDown, LuDownload, LuSparkles } from "react-icons/lu";
 import { IoIosSearch } from "react-icons/io";
@@ -931,18 +930,16 @@ export const Analytics = () => {
         <NavBar />
       </div>
 
+      {/* The desktop top bar (1024px and up). It keeps its own look (sidebar
+          button, title and subtitle), but the bell on the right is now the
+          real <NotificationBell />, so clicking it opens the Alerts screen. */}
       <header
         data-open="top"
         className="hidden h-14 w-full items-center justify-between gap-4 border-b border-[#E7F0F8] bg-white px-4 lg:flex"
       >
         <div className="flex min-w-0 items-center gap-4">
-          <button
-            type="button"
-            aria-label="Toggle sidebar"
-            className="flex shrink-0 cursor-pointer items-center justify-center text-[#121212]"
-          >
-            <FiSidebar size={18} aria-hidden="true" />
-          </button>
+          {/* On tablet and desktop this shows or hides the sidebar */}
+          <SidebarToggle />
 
           <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#E7F0F8]" />
 
@@ -956,13 +953,7 @@ export const Analytics = () => {
           </div>
         </div>
 
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E7F0F8] bg-white text-[#121212]"
-        >
-          <FiBell size={16} aria-hidden="true" />
-        </button>
+        <NotificationBell />
       </header>
 
       {/* pb-24 on phones: just enough room for the fixed footer (about 82px tall) */}

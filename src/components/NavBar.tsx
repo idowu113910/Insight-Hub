@@ -126,7 +126,7 @@ const Navbar = () => {
           open ? "shadow-[inset_0_-1px_0_0_#E7F0F8]" : ""
         }`}
       >
-        <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 md:h-17 md:px-8 xl:px-0">
+        <div className="mx-auto flex h-14 max-w-300 items-center justify-between px-4 md:h-17 md:px-8 xl:px-0">
           <Link
             to="/"
             onClick={() => setOpen(false)}
@@ -156,19 +156,20 @@ const Navbar = () => {
           </nav>
 
           {/* Desktop buttons */}
+          {/* Desktop buttons */}
           <div className="hidden items-center gap-5 xl:flex">
-            <button
-              type="button"
+            <Link
+              to="/login"
               className="cursor-pointer rounded-lg border border-[#E7F0F8] bg-white px-3 py-1.25 text-[14px] font-normal text-[#1A1A1A]"
             >
               Login
-            </button>
-            <button
-              type="button"
+            </Link>
+            <Link
+              to="/signup"
               className="cursor-pointer rounded-lg border border-[#0050B3] bg-[#1890FF] px-3 py-1.25 text-[14px] font-normal text-white"
             >
               Get Started for Free
-            </button>
+            </Link>
           </div>
 
           {/* Hamburger (mobile + tablet): one button that opens AND closes the
@@ -225,24 +226,20 @@ const Navbar = () => {
             </NavLink>
           ))}
         </nav>
-
-        <div data-menu-item className="shrink-0 px-4 pb-7 md:px-8">
-          <div className="border-t border-[#E7F0F8]" />
-          <div className="mx-auto flex w-full max-w-[343px] flex-col gap-5 pt-6 md:max-w-none">
-            <button
-              type="button"
-              className="h-8 w-full cursor-pointer rounded-lg border border-[#E7F0F8] bg-white text-[14px] font-medium text-[#1A1A1A]"
-            >
-              Login
-            </button>
-            <button
-              type="button"
-              className="h-8 w-full cursor-pointer rounded-lg border border-[#0050B3] bg-[#1890FF] text-[14px] font-normal text-white"
-            >
-              Get Started for Free
-            </button>
-          </div>
-        </div>
+        <Link
+          to="/login"
+          onClick={() => setOpen(false)}
+          className="flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#E7F0F8] bg-white text-[14px] font-medium text-[#1A1A1A]"
+        >
+          Login
+        </Link>
+        <Link
+          to="/signup"
+          onClick={() => setOpen(false)}
+          className="flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] text-[14px] font-normal text-white"
+        >
+          Get Started for Free
+        </Link>
       </div>
     </header>
   );

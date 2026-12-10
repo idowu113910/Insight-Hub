@@ -1,5 +1,6 @@
 import { IoIosLink } from "react-icons/io";
-import { FiBell, FiMoreHorizontal, FiSidebar } from "react-icons/fi";
+import { FiMoreHorizontal } from "react-icons/fi";
+import SidebarToggle from "../layout/SidebarToggle";
 import vol from "../assets/volume.svg";
 import c2 from "../assets/chart 2.svg";
 import profile from "../assets/flash.svg";
@@ -14,6 +15,9 @@ import { LuArrowUpDown, LuDownload } from "react-icons/lu";
 import ex from "../assets/export.svg";
 import { LuUpload } from "react-icons/lu";
 import { readConnected, saveConnected } from "../parts/Connection";
+// The bell with the Alerts screen (the same one the phone and tablet NavBar
+// uses). If your file lives somewhere else, change this path.
+import NotificationBell from "../parts/NotificationBell";
 
 const ranges = [
   {
@@ -405,13 +409,8 @@ const MainHome = () => {
         className="flex h-14 w-full items-center justify-between gap-4 border-b border-[#E7F0F8] bg-white px-4"
       >
         <div className="flex min-w-0 items-center gap-4">
-          <button
-            type="button"
-            aria-label="Toggle sidebar"
-            className="flex shrink-0 cursor-pointer items-center justify-center text-[#121212]"
-          >
-            <FiSidebar size={18} aria-hidden="true" />
-          </button>
+          {/* On tablet and desktop this shows or hides the sidebar */}
+          <SidebarToggle />
 
           {/* The faint vertical line between the icon and the title */}
           <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#E7F0F8]" />
@@ -427,14 +426,8 @@ const MainHome = () => {
           </div>
         </div>
 
-        {/* Bell: a 32px rounded square with a light border */}
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-[#E7F0F8] bg-white text-[#121212]"
-        >
-          <FiBell size={16} aria-hidden="true" />
-        </button>
+        {/* The real bell: clicking it opens the Alerts screen */}
+        <NotificationBell />
       </header>
 
       {/* Start of the page body: the big "Dashboard" heading under the bar */}

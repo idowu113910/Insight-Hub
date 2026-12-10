@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { FcGoogle } from "react-icons/fc";
 import { BsEye } from "react-icons/bs";
 import {
@@ -12,6 +12,70 @@ import {
 import logo from "../assets/logo.svg";
 import dollar from "../assets/dollar sign.svg";
 import c2 from "../assets/chart 2.svg";
+
+/* ------------------------------- Login API ------------------------------- */
+
+const LOGIN_URL = "https://insighthub-backend-8f6u.onrender.com/api/auth/login";
+
+// A sleeping server can take a while to answer the first request
+const REQUEST_TIMEOUT_MS = 60_000;
+
+// Must match TOKEN_KEY in SignUp.tsx
+const TOKEN_KEY = "insightshub-token";
+
+type LoginResponse = {
+  success?: boolean;
+  message?: string;
+  error?: string;
+  errors?: (string | { message?: string; msg?: string })[];
+  token?: string;
+  accessToken?: string;
+  data?: { token?: string; accessToken?: string };
+};
+
+const loginUser = async (
+  email: string,
+  password: string,
+): Promise<LoginResponse> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response: Response;
+
+  try {
+    response = await fetch(LOGIN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+      signal: controller.signal,
+    });
+  } catch {
+    throw new Error(
+      controller.signal.aborted
+        ? "The server took too long to respond. Please try again."
+        : "Could not reach the server. Check your connection and try again.",
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const data = ((await response.json().catch(() => null)) ??
+    {}) as LoginResponse;
+
+  if (!response.ok || data.success === false) {
+    const first = Array.isArray(data.errors) ? data.errors[0] : undefined;
+    const detail =
+      typeof first === "string" ? first : (first?.message ?? first?.msg);
+
+    throw new Error(
+      detail ||
+        data.message ||
+        data.error ||
+        `Sign in failed (${response.status}). Please try again.`,
+    );
+  }
+
+  return data;
+};
 
 // The password checklist: add, remove or edit rules here and the list follows
 const passwordRules = [
@@ -124,6 +188,20 @@ const SignIn = () => {
   const [codeError, setCodeError] = useState(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
+
+  // Sign in request
+  const navigate = useNavigate();
+  const [signingIn, setSigningIn] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const mounted = useRef(true);
+
+  // Remember if the page was left, so a late reply does nothing
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // Counts down one second at a time while the code screen is open
   useEffect(() => {
@@ -250,11 +328,45 @@ const SignIn = () => {
     openView("sent", { resetEmail: email.trim() });
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     // The browser has already checked that both fields are filled in
     e.preventDefault();
+    if (signingIn) return;
 
-    // TODO: send `email` and `password` to your backend to sign the user in
+    setSigningIn(true);
+    setLoginError("");
+    setShowToast(false);
+
+    try {
+      const result = await loginUser(email.trim(), password);
+      if (!mounted.current) return;
+
+      const token =
+        result.token ??
+        result.accessToken ??
+        result.data?.token ??
+        result.data?.accessToken;
+
+      try {
+        // Remove any old token first, so it is never reused
+        window.localStorage.removeItem(TOKEN_KEY);
+        if (token) window.localStorage.setItem(TOKEN_KEY, token);
+      } catch {
+        // storage blocked: carry on
+      }
+
+      navigate("/dashboard");
+      window.scrollTo(0, 0);
+    } catch (err) {
+      if (!mounted.current) return;
+      setLoginError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
+    } finally {
+      if (mounted.current) setSigningIn(false);
+    }
   };
 
   return (
@@ -752,7 +864,10 @@ const SignIn = () => {
                       autoComplete="email"
                       placeholder="Enter Email Address"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setLoginError("");
+                      }}
                       required
                       className={fieldClass}
                     />
@@ -780,7 +895,10 @@ const SignIn = () => {
                         autoComplete="current-password"
                         placeholder="Enter Password"
                         value={password}
-                        onChange={(e) => setPassword(e.target.value)}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setLoginError("");
+                        }}
                         required
                         className={`${fieldClass} pr-11`}
                       />
@@ -821,11 +939,22 @@ const SignIn = () => {
                   </div>
                 </div>
 
+                {/* Error from the login endpoint */}
+                {loginError && (
+                  <p
+                    role="alert"
+                    className="mt-3 text-center text-[12px] leading-5 text-[#E74C3C]"
+                  >
+                    {loginError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="mt-3.5 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9]"
+                  disabled={signingIn}
+                  className="mt-3.5 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Sign In
+                  {signingIn ? "Signing in..." : "Sign In"}
                 </button>
               </form>
 

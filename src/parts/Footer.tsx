@@ -92,8 +92,10 @@ const Footer = () => {
       />
 
       {/* md:hidden = visible on phones only, hidden from 768px up.
-          z-50 keeps the footer above the dim layer, so More can be tapped again. */}
-      <div className="relative z-50 md:hidden">
+          z-50 keeps the footer above the dim layer, so More can be tapped again.
+          data-app-footer lets other pages (like the sign up verify screen)
+          hide this footer. */}
+      <div data-app-footer className="relative z-50 md:hidden">
         {/* The More card: it starts small at the More button and slides up and
             out to its full size. It slides back down when closed.
             inset-x-4 makes it as wide as the footer, minus 16px of space on

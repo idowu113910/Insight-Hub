@@ -1,7 +1,7 @@
 import { useLocation } from "react-router-dom";
-import { FiSidebar } from "react-icons/fi";
 import { NAV_SUBTITLE, getActivePage } from "./pages";
 import NotificationBell from "./NotificationBell";
+import SidebarToggle from "../layout/SidebarToggle";
 
 // Top bar: full width, 56px tall, with a thin line under it.
 // `data-open="top"` lets the page-open animation in MainHome drop it in from
@@ -23,13 +23,8 @@ const NavBar = () => {
       className="flex h-14 w-full items-center justify-between gap-4 border-b border-[#E7F0F8] bg-white px-4"
     >
       <div className="flex min-w-0 items-center gap-4">
-        <button
-          type="button"
-          aria-label="Toggle sidebar"
-          className="flex shrink-0 cursor-pointer items-center justify-center text-[#121212]"
-        >
-          <FiSidebar size={18} aria-hidden="true" />
-        </button>
+        {/* On tablet and desktop this shows or hides the sidebar */}
+        <SidebarToggle />
 
         {/* The faint vertical line between the icon and the title */}
         <span aria-hidden="true" className="h-4 w-px shrink-0 bg-[#E7F0F8]" />
