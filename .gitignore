@@ -1,2 +1,9 @@
-﻿.env
+node_modules
+dist
+dist-ssr
+*.local
 .env
+.env.*
+.vercel
+.vscode/*
+!.vscode/extensions.json
