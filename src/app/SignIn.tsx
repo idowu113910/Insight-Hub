@@ -871,6 +871,7 @@ const SignIn = () => {
 
                 <button
                   type="submit"
+                  disabled={sending}
                   className="mt-6 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9]"
                 >
                   Proceed
