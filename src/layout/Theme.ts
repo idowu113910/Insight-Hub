@@ -44,14 +44,15 @@ const CARD_DARK = "#151B23";
 // <AppLayout> in App.tsx, and the same as the list in index.html. If you add
 // a new app page, add its path to both places.
 export const APP_PATHS = [
-  "/login",
-  "/signup",
   "/dashboard",
   "/data",
   "/analytics",
   "/more",
   "/performance",
   "/settings",
+  "/notification",
+  "/integration",
+  "/error",
 ];
 
 export const isAppPath = (pathname: string): boolean => {

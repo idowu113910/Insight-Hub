@@ -164,10 +164,10 @@ const getInitialView = (): View => {
 const getSavedEmail = (): string => window.history.state?.resetEmail ?? "";
 
 // Number of digits in the reset code
-const CODE_LENGTH = 5;
+const CODE_LENGTH = 6;
 
 // How long to wait before another code can be requested
-const RESEND_SECONDS = 30;
+const RESEND_SECONDS = 60;
 
 // How long the success message stays on screen, in milliseconds
 const TOAST_TIME = 6000;
@@ -220,6 +220,9 @@ const SignIn = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [resetError, setResetError] = useState("");
+  const [resetNotice, setResetNotice] = useState("");
 
   const passwordValid = passwordRules.every((rule) => rule.test(newPassword));
   const passwordsMatch =
@@ -272,14 +275,25 @@ const SignIn = () => {
     openView("newpassword");
   };
 
-  const requestNewCode = () => {
-    if (seconds > 0) return;
-    setSeconds(RESEND_SECONDS); // start the countdown again
-    setCode("");
-    setCodeError(false);
-    codeRef.current?.focus();
+  const requestNewCode = async () => {
+    if (seconds > 0 || sending) return;
+    setSending(true);
+    setResetError("");
+    setResetNotice("");
 
-    // TODO: ask your backend to email a new code
+    try {
+      await requestResetCode(email.trim());
+      if (!mounted.current) return;
+      setSeconds(RESEND_SECONDS);
+      setCode("");
+      setCodeError(false);
+      setResetNotice("A new code has been sent to your email.");
+      codeRef.current?.focus();
+    } catch (err) {
+      if (mounted.current) setResetError((err as Error).message);
+    } finally {
+      if (mounted.current) setSending(false);
+    }
   };
 
   // The three password reset screens share the same desktop position
@@ -296,7 +310,11 @@ const SignIn = () => {
     window.scrollTo(0, 0);
   };
 
-  const openForgot = () => openView("forgot");
+  const openForgot = () => {
+    setResetError("");
+    setResetNotice("");
+    openView("forgot");
+  };
 
   const backToSignIn = () => {
     // Go back as many steps as it took to get here
@@ -316,16 +334,28 @@ const SignIn = () => {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  const handleReset = (e: FormEvent) => {
-    // The browser has already checked that the email is filled in
+  const handleReset = async (e: FormEvent) => {
     e.preventDefault();
+    if (sending) return;
+    const address = email.trim();
+    setSending(true);
+    setResetError("");
+    setResetNotice("");
 
-    // TODO: send `email` to your backend to email a password reset code,
-    // and only open the next screen once that succeeds
-    setCode("");
-    setCodeError(false);
-    setSeconds(RESEND_SECONDS);
-    openView("sent", { resetEmail: email.trim() });
+    try {
+      await requestResetCode(address);
+      // Do nothing if the user left this screen while waiting
+      if (!mounted.current || window.history.state?.signInView !== "forgot")
+        return;
+      setCode("");
+      setCodeError(false);
+      setSeconds(RESEND_SECONDS);
+      openView("sent", { resetEmail: address });
+    } catch (err) {
+      if (mounted.current) setResetError((err as Error).message);
+    } finally {
+      if (mounted.current) setSending(false);
+    }
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -366,6 +396,43 @@ const SignIn = () => {
       );
     } finally {
       if (mounted.current) setSigningIn(false);
+    }
+  };
+
+  const FORGOT_URL =
+    "https://insighthub-backend-8f6u.onrender.com/api/auth/forgot-password";
+
+  const requestResetCode = async (email: string) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    let response: Response;
+
+    try {
+      response = await fetch(FORGOT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+        signal: controller.signal,
+      });
+    } catch {
+      throw new Error(
+        controller.signal.aborted
+          ? "The server took too long to respond. Please try again."
+          : "Could not reach the server. Check your connection and try again.",
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+
+    const data = ((await response.json().catch(() => null)) ??
+      {}) as LoginResponse;
+
+    if (!response.ok || data.success === false) {
+      throw new Error(
+        data.message ||
+          data.error ||
+          `Could not send the code (${response.status}). Please try again.`,
+      );
     }
   };
 
@@ -765,19 +832,29 @@ const SignIn = () => {
                 </button>
               </form>
 
+              {(resetError || resetNotice) && (
+                <p
+                  role="status"
+                  className={`mt-3 text-center text-[12px] ${resetError ? "text-[#E74C3C]" : "text-[#237A3B]"}`}
+                >
+                  {resetError || resetNotice}
+                </p>
+              )}
+
               <p className="mt-4.5 text-center text-[12px] font-normal leading-5 text-[#73818C]">
                 Didn’t get the code?{" "}
                 {seconds > 0 ? (
                   <span className="font-medium tabular-nums">
-                    Request a new code in 0:{String(seconds).padStart(2, "0")}
+                    Request a new code in {seconds}s
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={requestNewCode}
-                    className="cursor-pointer font-medium text-[#1890FF] hover:underline"
+                    disabled={sending}
+                    className="cursor-pointer font-medium text-[#1890FF] hover:underline disabled:opacity-50"
                   >
-                    Request a new code
+                    {sending ? "Sending..." : "Request a new code"}
                   </button>
                 )}
               </p>
@@ -817,11 +894,21 @@ const SignIn = () => {
                   />
                 </div>
 
+                {resetError && (
+                  <p
+                    role="alert"
+                    className="mt-3 text-center text-[12px] text-[#E74C3C]"
+                  >
+                    {resetError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  className="mt-4 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9]"
+                  disabled={sending}
+                  className="mt-4 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  Reset Password
+                  {sending ? "Sending code..." : "Reset Password"}
                 </button>
               </form>
 
