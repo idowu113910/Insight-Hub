@@ -12,6 +12,7 @@ import { GoChevronDown } from "react-icons/go";
 import logo from "../assets/logo.svg";
 import ThemeToggle from "../layout/ThemeToggle";
 import { closeDrawer, useSidebar } from "../layout/sidebarState";
+import { clearUser, getInitials, useUser } from "../layout/UserState";
 
 // One list of page paths, kept the same as the footer's (src/parts/Footer.tsx)
 // and the routes in App.tsx.
@@ -35,13 +36,6 @@ const navItems = [
   { label: "Settings", to: PATHS.settings, icon: FiSettings },
 ];
 
-// Placeholder user: replace with the signed-in user
-const currentUser = {
-  name: "Maria Johnson",
-  email: "mariajohnson@gmail.com",
-  initials: "MJ",
-};
-
 // Tablet (768px to 1023px): hidden until the toggle icon is clicked, then it
 // slides over the page with a dark backdrop.
 // Desktop (1024px and up): beside the page, and the toggle icon hides or shows
@@ -50,6 +44,11 @@ const Sidebar = () => {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { desktop, drawer } = useSidebar();
+
+  // The name and email saved at sign up
+  const user = useUser();
+  const displayName = user?.name || "Guest";
+  const displayEmail = user?.email || "";
 
   // The Log out row under the user card: opens when the card is tapped
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -102,8 +101,8 @@ const Sidebar = () => {
   }, [drawer, desktop]);
 
   const handleLogout = () => {
-    // TODO: sign the user out here (clear the saved token / session, or call
-    // your backend's logout), then go to the login page.
+    // TODO: also call your backend's logout / clear your session token here.
+    clearUser();
     setUserMenuOpen(false);
     closeDrawer();
     navigate(LOGIN_PATH);
@@ -171,15 +170,17 @@ const Sidebar = () => {
                 className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-xl bg-[#F8FAFC] p-2.5 text-left outline-none hover:bg-[#F1F4F8] focus-visible:ring-2 focus-visible:ring-[#1890FF]"
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#E6F4FF] text-[14px] font-medium text-[#1890FF]">
-                  {currentUser.initials}
+                  {getInitials(displayName)}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-medium leading-5 text-[#121212]">
-                    {currentUser.name}
+                    {displayName}
                   </span>
-                  <span className="block truncate text-[12px] font-normal leading-4 text-[#73818C]">
-                    {currentUser.email}
-                  </span>
+                  {displayEmail && (
+                    <span className="block truncate text-[12px] font-normal leading-4 text-[#73818C]">
+                      {displayEmail}
+                    </span>
+                  )}
                 </span>
                 <GoChevronDown
                   aria-hidden="true"

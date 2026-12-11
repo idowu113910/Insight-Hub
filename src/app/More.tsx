@@ -4,8 +4,8 @@ import { CiSettings } from "react-icons/ci";
 import { FiLogOut } from "react-icons/fi";
 import { RiArrowDownSLine } from "react-icons/ri";
 import speed from "../assets/dashboard-speed-01.svg";
-import MJ from "../assets/MJ.svg";
 import ThemeToggle from "../layout/ThemeToggle";
+import { clearUser, getInitials, useUser } from "../layout/UserState";
 
 type MoreProps = {
   // Called with a page path when Performance or Settings is tapped
@@ -18,6 +18,11 @@ const LOGIN_PATH = "/login";
 // The card that slides up from the footer's More button
 const More = ({ onNavigate }: MoreProps) => {
   const { pathname } = useLocation();
+
+  // The name and email saved at sign up
+  const user = useUser();
+  const displayName = user?.name || "Guest";
+  const displayEmail = user?.email || "";
 
   // The Log out row under the user row: opens when the name is tapped
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -56,8 +61,8 @@ const More = ({ onNavigate }: MoreProps) => {
   }, [userMenuOpen]);
 
   const handleLogout = () => {
-    // TODO: sign the user out here (clear the saved token / session, or call
-    // your backend's logout), then go to the login page.
+    // TODO: also call your backend's logout / clear your session token here.
+    clearUser();
     setUserMenuOpen(false);
     onNavigate?.(LOGIN_PATH);
   };
@@ -105,16 +110,20 @@ const More = ({ onNavigate }: MoreProps) => {
             onClick={() => setUserMenuOpen((prev) => !prev)}
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#1890FF]"
           >
-            <img src={MJ} alt="" className="h-9 w-9 shrink-0" />
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#E6F4FF] text-[14px] font-medium text-[#1890FF]">
+              {getInitials(displayName)}
+            </span>
 
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-[14px] font-normal text-[#121212]">
-                Maria Johnson
+                {displayName}
               </span>
 
-              <span className="truncate text-[12px] font-normal text-[#73818C]">
-                Mariajohnson32@gmail.com
-              </span>
+              {displayEmail && (
+                <span className="truncate text-[12px] font-normal text-[#73818C]">
+                  {displayEmail}
+                </span>
+              )}
             </span>
 
             <RiArrowDownSLine

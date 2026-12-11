@@ -19,6 +19,7 @@ import { IoArrowBackOutline } from "react-icons/io5";
 import logo from "../assets/logo.svg";
 import dollar from "../assets/dollar sign.svg";
 import c2 from "../assets/chart 2.svg";
+import { saveUser } from "../layout/UserState";
 
 /* ========================================================================== */
 /*                                  AUTH API                                  */
@@ -1267,6 +1268,13 @@ const SignUp = () => {
           confirmPassword,
         }),
       );
+
+      // Remember the name and email so the Sidebar and More card can show them
+      saveUser({
+        name: `${firstName.trim()} ${lastName.trim()}`,
+        email: address,
+      });
+
       if (mounted.current) openVerify(address);
     } catch (err) {
       if (mounted.current) setFormError(getErrorMessage(err));
