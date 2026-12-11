@@ -15,7 +15,15 @@ import c2 from "../assets/chart 2.svg";
 
 /* ------------------------------- Login API ------------------------------- */
 
-const LOGIN_URL = "https://insighthub-backend-8f6u.onrender.com/api/auth/login";
+const API_BASE = (
+  (import.meta.env.VITE_API_URL as string | undefined) ||
+  "https://insighthub-backend-8f6u.onrender.com"
+)
+  .replace(/\/+$/, "")
+  .replace(/\/api(\/auth)?$/i, "");
+
+const AUTH_URL = `${API_BASE}/api/auth`;
+const LOGIN_URL = `${AUTH_URL}/login`;
 
 // A sleeping server can take a while to answer the first request
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -76,6 +84,41 @@ const loginUser = async (
 
   return data;
 };
+
+const postReset = async (endpoint: string, body: object) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  let response: Response;
+
+  try {
+    response = await fetch(`${AUTH_URL}/${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch {
+    throw new Error("Could not reach the server. Please try again.");
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const data = ((await response.json().catch(() => null)) ??
+    {}) as LoginResponse & { resetToken?: string };
+
+  if (!response.ok || data.success === false) {
+    const first = data.errors?.[0];
+    const detail = typeof first === "string" ? first : first?.message;
+    throw new Error(
+      detail || data.message || "Request failed. Please try again.",
+    );
+  }
+
+  return data;
+};
+
+const requestResetCode = (email: string) =>
+  postReset("forgot-password", { email });
 
 // The password checklist: add, remove or edit rules here and the list follows
 const passwordRules = [
@@ -188,6 +231,8 @@ const SignIn = () => {
   const [codeError, setCodeError] = useState(false);
   const codeRef = useRef<HTMLInputElement>(null);
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
+  const [resetToken, setResetToken] = useState("");
+  const [checkedCode, setCheckedCode] = useState("");
 
   // Sign in request
   const navigate = useNavigate();
@@ -238,41 +283,34 @@ const SignIn = () => {
     return () => clearTimeout(timer);
   }, [showToast]);
 
-  const handleNewPassword = (e: FormEvent) => {
+  const handleNewPassword = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canSave) return;
+    if (!canSave || sending) return;
+    // The token is lost on refresh, so go back for a new code
+    if (!resetToken) return window.history.back();
 
-    // The code is not kept after a page refresh, so ask for it again
-    if (code.length < CODE_LENGTH) {
-      window.history.back();
-      return;
+    setSending(true);
+    setResetError("");
+    try {
+      await postReset("reset-password", {
+        resetToken,
+        password: newPassword,
+        confirmPassword,
+      });
+      if (!mounted.current) return;
+      setShowToast(true);
+      setResetToken("");
+      setCheckedCode("");
+      setPassword("");
+      setCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+      backToSignIn();
+    } catch (err) {
+      if (mounted.current) setResetError((err as Error).message);
+    } finally {
+      if (mounted.current) setSending(false);
     }
-
-    // TODO: send `email`, `code` and `newPassword` to your backend, and only
-    // run the lines below once it confirms the password was changed
-    setShowToast(true);
-    setPassword("");
-    setCode("");
-    setNewPassword("");
-    setConfirmPassword("");
-    backToSignIn();
-  };
-
-  const handleProceed = (e: FormEvent) => {
-    e.preventDefault();
-    if (code.length < CODE_LENGTH) {
-      setCodeError(true);
-      codeRef.current?.focus();
-      return;
-    }
-
-    // TODO: send `email` and `code` to your backend to check the code, and
-    // only open the next screen if the code is correct
-    setNewPassword("");
-    setConfirmPassword("");
-    setShowNew(false);
-    setShowConfirm(false);
-    openView("newpassword");
   };
 
   const requestNewCode = async () => {
@@ -399,40 +437,38 @@ const SignIn = () => {
     }
   };
 
-  const FORGOT_URL =
-    "https://insighthub-backend-8f6u.onrender.com/api/auth/forgot-password";
-
-  const requestResetCode = async (email: string) => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-    let response: Response;
-
-    try {
-      response = await fetch(FORGOT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-        signal: controller.signal,
-      });
-    } catch {
-      throw new Error(
-        controller.signal.aborted
-          ? "The server took too long to respond. Please try again."
-          : "Could not reach the server. Check your connection and try again.",
-      );
-    } finally {
-      clearTimeout(timer);
+  const handleProceed = async (e: FormEvent) => {
+    e.preventDefault();
+    if (sending) return;
+    if (code.length < CODE_LENGTH) {
+      setCodeError(true);
+      codeRef.current?.focus();
+      return;
     }
+    setResetError("");
+    setResetNotice("");
 
-    const data = ((await response.json().catch(() => null)) ??
-      {}) as LoginResponse;
+    // A code only works once, so don't check it twice
+    const key = `${email.trim()}:${code}`;
+    if (checkedCode === key) return openView("newpassword");
 
-    if (!response.ok || data.success === false) {
-      throw new Error(
-        data.message ||
-          data.error ||
-          `Could not send the code (${response.status}). Please try again.`,
-      );
+    setSending(true);
+    try {
+      const data = await postReset("verify-reset-code", {
+        email: email.trim(),
+        code,
+      });
+      if (!mounted.current || window.history.state?.signInView !== "sent")
+        return;
+      setResetToken(data.resetToken ?? "");
+      setCheckedCode(key);
+      setNewPassword("");
+      setConfirmPassword("");
+      openView("newpassword");
+    } catch (err) {
+      if (mounted.current) setResetError((err as Error).message);
+    } finally {
+      if (mounted.current) setSending(false);
     }
   };
 
@@ -750,9 +786,18 @@ const SignIn = () => {
                   </div>
                 </div>
 
+                {resetError && (
+                  <p
+                    role="alert"
+                    className="mt-3 text-center text-[12px] text-[#E74C3C]"
+                  >
+                    {resetError}
+                  </p>
+                )}
+
                 <button
                   type="submit"
-                  disabled={!canSave}
+                  disabled={!canSave || sending}
                   className="mt-4 flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Save New Password
