@@ -1,5 +1,4 @@
 import { IoIosLink } from "react-icons/io";
-import { FiMoreHorizontal } from "react-icons/fi";
 import SidebarToggle from "../layout/SidebarToggle";
 import vol from "../assets/volume.svg";
 import c2 from "../assets/chart 2.svg";
@@ -10,14 +9,13 @@ import heart from "../assets/heart.svg";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { GoCheck, GoChevronDown } from "react-icons/go";
-import { IoIosSearch } from "react-icons/io";
-import { LuArrowUpDown, LuDownload } from "react-icons/lu";
-import ex from "../assets/export.svg";
-import { LuUpload } from "react-icons/lu";
 import { readConnected, saveConnected } from "../parts/Connection";
 // The bell with the Alerts screen (the same one the phone and tablet NavBar
 // uses). If your file lives somewhere else, change this path.
 import NotificationBell from "../parts/NotificationBell";
+// The Recent Data Activity card: tabs, search, filters, table, row actions,
+// Record Details, edit / delete, upload, export and pagination
+import DataActivities from "../parts/DataActivities";
 
 const ranges = [
   {
@@ -160,9 +158,6 @@ const getArcs = (segments: UsageSegment[], connected: boolean) => {
   });
 };
 
-// Table columns (shown from 768px up)
-const tableColumns = ["ID", "Source", "Type", "Time", "Status", "Actions"];
-
 /* ------------------------------ Dashboard data ------------------------------ */
 // All of this is sample data. It comes from your backend once it is connected.
 
@@ -227,15 +222,6 @@ const stats: StatCard[] = [
   },
 ];
 
-// Sample rows for the Recent Data Activity table
-const activityRows = Array.from({ length: 10 }, () => ({
-  id: "#12456",
-  source: "API Integration",
-  type: "User Data",
-  time: "2 hours ago",
-  status: "Processed",
-}));
-
 const prefersReducedMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -289,6 +275,7 @@ const MainHome = () => {
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const activityRef = useRef<HTMLDivElement>(null);
 
   // Turns true when Connect is clicked: the dashboard comes alive
   // (remembered across refreshes)
@@ -298,7 +285,11 @@ const MainHome = () => {
   const [justConnected, setJustConnected] = useState(false);
   // 0 to 1 while the chart and the ring fill in (already 1 after a refresh)
   const [progress, setProgress] = useState(() => (readConnected() ? 1 : 0));
-  const [page, setPage] = useState(1);
+
+  // True while a record's details are open in the activity card. The cards
+  // and charts above are hidden then, like the Data page does.
+  const [recordOpen, setRecordOpen] = useState(false);
+  const wasRecordOpen = useRef(false);
 
   const range = ranges[selected];
   const currentPoints = toPoints(range.current, progress);
@@ -349,8 +340,8 @@ const MainHome = () => {
     return () => ctx.revert();
   }, []);
 
-  // Connect clicked: the chart draws, the ring fills and the table rows slide
-  // in. (The numbers count up inside <CountUp />.)
+  // Connect clicked: the chart draws, the ring fills and the Upload / Export
+  // buttons and pages fade in. (The numbers count up inside <CountUp />.)
   useEffect(() => {
     if (!connected) return;
 
@@ -369,16 +360,6 @@ const MainHome = () => {
         onUpdate: () => setProgress(state.p),
       });
 
-      gsap.from("[data-row]", {
-        autoAlpha: 0,
-        y: 14,
-        duration: 0.45,
-        ease: "power2.out",
-        stagger: 0.05,
-        delay: 0.2,
-        clearProps: "transform,opacity,visibility",
-      });
-
       gsap.from("[data-connected]", {
         autoAlpha: 0,
         duration: 0.5,
@@ -389,6 +370,15 @@ const MainHome = () => {
 
     return () => ctx.revert();
   }, [connected, justConnected]);
+
+  // Going back from a record (or deleting it) brings the page back to the
+  // activity card instead of leaving you at the top of the dashboard
+  useEffect(() => {
+    if (wasRecordOpen.current && !recordOpen) {
+      activityRef.current?.scrollIntoView({ block: "start" });
+    }
+    wasRecordOpen.current = recordOpen;
+  }, [recordOpen]);
 
   const connect = () => {
     // TODO: start your real connection here, and only run the lines below once
@@ -432,527 +422,326 @@ const MainHome = () => {
 
       {/* Start of the page body: the big "Dashboard" heading under the bar */}
       <main className="px-4 pt-5 md:px-6 md:pt-6">
-        {/* Heading, with the Connect button under it on phones and on the right from tablet up */}
-        <div
-          data-open
-          className="flex flex-col md:flex-row md:items-center md:justify-between"
-        >
-          <h1 className="text-[24px] font-medium leading-8 text-[#121212]">
-            Dashboard
-          </h1>
+        {/* Heading, with the Connect button under it on phones and on the right
+            from tablet up. Hidden (not removed) while a record is open. */}
+        <div className={recordOpen ? "hidden" : undefined}>
+          <div
+            data-open
+            className="flex flex-col md:flex-row md:items-center md:justify-between"
+          >
+            <h1 className="text-[24px] font-medium leading-8 text-[#121212]">
+              Dashboard
+            </h1>
 
-          {/* Gone once connected */}
-          {!connected && (
-            <button
-              type="button"
-              onClick={connect}
-              className="mt-4 flex h-8 w-25 cursor-pointer items-center gap-2.25 rounded-lg border border-[#0050B3] bg-[#1890FF] px-3 py-1.25 text-white hover:bg-[#096DD9] md:mt-0"
-            >
-              <IoIosLink aria-hidden="true" />
-              <span className="text-[14px] font-normal">Connect</span>
-            </button>
-          )}
+            {/* Gone once connected */}
+            {!connected && (
+              <button
+                type="button"
+                onClick={connect}
+                className="mt-4 flex h-8 w-25 cursor-pointer items-center gap-2.25 rounded-lg border border-[#0050B3] bg-[#1890FF] px-3 py-1.25 text-white hover:bg-[#096DD9] md:mt-0"
+              >
+                <IoIosLink aria-hidden="true" />
+                <span className="text-[14px] font-normal">Connect</span>
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="min-h-dvh w-full bg-[#F1F4F8] md:min-h-0">
           <div className="pt-5 pb-8 md:pt-0">
-            {/* The 5 cards: stacked on phones, 2 per row on tablets, 5 in a row on desktop */}
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
-              {stats.map((stat) => (
-                <div
-                  key={stat.id}
-                  data-open
-                  className="border border-[#E7F0F8] p-3 gap-2.25 h-26 bg-white rounded-2xl w-full"
-                >
-                  <div className="flex justify-between">
-                    <h2 className="font-normal text-[14px] text-[#52647A]">
-                      {stat.title}
-                    </h2>
+            {/* The cards, charts and the "Recent Data Activity" title. They are
+                hidden (not removed) while a record is open, so nothing replays
+                its animation when you come back. */}
+            <div className={recordOpen ? "hidden" : undefined}>
+              {/* The 5 cards: stacked on phones, 2 per row on tablets, 5 in a row on desktop */}
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+                {stats.map((stat) => (
+                  <div
+                    key={stat.id}
+                    data-open
+                    className="border border-[#E7F0F8] p-3 gap-2.25 h-26 bg-white rounded-2xl w-full"
+                  >
+                    <div className="flex justify-between">
+                      <h2 className="font-normal text-[14px] text-[#52647A]">
+                        {stat.title}
+                      </h2>
 
-                    <img src={stat.icon} alt="" className="w-5.75 h-5.75" />
-                  </div>
+                      <img src={stat.icon} alt="" className="w-5.75 h-5.75" />
+                    </div>
 
-                  <p className="font-medium text-[#121212] text-[20px] mt-2">
-                    <CountUp
-                      active={connected}
-                      animate={justConnected}
-                      idle={
-                        connected && !justConnected
-                          ? stat.format(stat.to)
-                          : stat.idle
-                      }
-                      to={stat.to}
-                      format={stat.format}
-                    />
-                  </p>
-
-                  <div className="flex gap-1">
-                    <p className="text-[#73818C] font-normal text-[12px]">
-                      {stat.change}
+                    <p className="font-medium text-[#121212] text-[20px] mt-2">
+                      <CountUp
+                        active={connected}
+                        animate={justConnected}
+                        idle={
+                          connected && !justConnected
+                            ? stat.format(stat.to)
+                            : stat.idle
+                        }
+                        to={stat.to}
+                        format={stat.format}
+                      />
                     </p>
 
-                    <img src={c2} alt="" />
-                  </div>
-                </div>
-              ))}
-            </div>
+                    <div className="flex gap-1">
+                      <p className="text-[#73818C] font-normal text-[12px]">
+                        {stat.change}
+                      </p>
 
-            {/* Phone: one column of cards with the headings outside them.
-                Tablet: the headings move inside the cards, one card per row.
-                Desktop (1280px+): Performance Trends and Data Distribution
-                sit side by side. */}
-            <div className="md:mt-4 md:grid md:gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
-              <div className="min-w-0">
-                <h4
-                  data-open
-                  className="mt-5 text-[14px] font-medium text-[#121212] md:hidden"
-                >
-                  Performance Trends
-                </h4>
-
-                {/* Chart card: 24px of padding all round on phones, 16px from tablet up */}
-                <section
-                  data-open
-                  className="mt-5 rounded-2xl border border-[#E7F0F8] bg-white p-6 md:mt-0 md:p-4"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <h4 className="hidden text-[14px] font-medium leading-5 text-[#121212] md:block">
-                      Performance Trends
-                    </h4>
-
-                    {/* Range dropdown */}
-                    <div ref={menuRef} className="relative w-fit">
-                      <button
-                        type="button"
-                        aria-haspopup="listbox"
-                        aria-expanded={open}
-                        onClick={() => setOpen((prev) => !prev)}
-                        className="flex h-8 cursor-pointer items-center gap-3 rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#121212]"
-                      >
-                        {range.label}
-                        <GoChevronDown
-                          aria-hidden="true"
-                          className={`size-3.5 transition-transform duration-200 ${
-                            open ? "rotate-180" : ""
-                          }`}
-                        />
-                      </button>
-
-                      {/* The list slides down and fades in, and slides back up when closed */}
-                      <ul
-                        role="listbox"
-                        aria-label="Time range"
-                        className={`absolute top-full left-0 z-20 mt-1.5 w-40 origin-top rounded-xl border border-[#E7F0F8] bg-white p-1.5 shadow-[0_8px_24px_#040C4214] transition-[opacity,transform,visibility] duration-200 ease-out ${
-                          open
-                            ? "visible translate-y-0 opacity-100"
-                            : "pointer-events-none invisible -translate-y-2 opacity-0"
-                        }`}
-                      >
-                        {ranges.map((item, index) => (
-                          <li
-                            key={item.label}
-                            role="option"
-                            aria-selected={index === selected}
-                            onClick={() => {
-                              setSelected(index);
-                              setOpen(false);
-                            }}
-                            className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-[14px] hover:bg-[#F1F4F8] ${
-                              index === selected
-                                ? "text-[#1890FF]"
-                                : "text-[#121212]"
-                            }`}
-                          >
-                            {item.label}
-                            {index === selected && (
-                              <GoCheck aria-hidden="true" className="size-4" />
-                            )}
-                          </li>
-                        ))}
-                      </ul>
+                      <img src={c2} alt="" />
                     </div>
                   </div>
+                ))}
+              </div>
 
-                  {/* Chart: the numbers stay fixed on the left. On phones the lines
-                      run past the card's right edge and can be swiped sideways;
-                      from tablet width up everything fits. */}
-                  <div className="mt-5 flex md:mt-4">
-                    {/* Numbers on the left */}
-                    <div className="relative h-[274px] w-[30px] shrink-0 md:h-[240px]">
-                      {Y_LABELS.map((value) => (
-                        <span
-                          key={value}
-                          className="absolute left-0 -translate-y-1/2 text-[14px] font-normal leading-5 text-[#73818C]"
-                          style={{
-                            top: `${((Y_MAX - value) / (Y_MAX - Y_MIN)) * 100}%`,
-                          }}
+              {/* Phone: one column of cards with the headings outside them.
+                  Tablet: the headings move inside the cards, one card per row.
+                  Desktop (1280px+): Performance Trends and Data Distribution
+                  sit side by side. */}
+              <div className="md:mt-4 md:grid md:gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]">
+                <div className="min-w-0">
+                  <h4
+                    data-open
+                    className="mt-5 text-[14px] font-medium text-[#121212] md:hidden"
+                  >
+                    Performance Trends
+                  </h4>
+
+                  {/* Chart card: 24px of padding all round on phones, 16px from tablet up */}
+                  <section
+                    data-open
+                    className="mt-5 rounded-2xl border border-[#E7F0F8] bg-white p-6 md:mt-0 md:p-4"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <h4 className="hidden text-[14px] font-medium leading-5 text-[#121212] md:block">
+                        Performance Trends
+                      </h4>
+
+                      {/* Range dropdown */}
+                      <div ref={menuRef} className="relative w-fit">
+                        <button
+                          type="button"
+                          aria-haspopup="listbox"
+                          aria-expanded={open}
+                          onClick={() => setOpen((prev) => !prev)}
+                          className="flex h-8 cursor-pointer items-center gap-3 rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#121212]"
                         >
-                          {value}k
-                        </span>
-                      ))}
+                          {range.label}
+                          <GoChevronDown
+                            aria-hidden="true"
+                            className={`size-3.5 transition-transform duration-200 ${
+                              open ? "rotate-180" : ""
+                            }`}
+                          />
+                        </button>
+
+                        {/* The list slides down and fades in, and slides back up when closed */}
+                        <ul
+                          role="listbox"
+                          aria-label="Time range"
+                          className={`absolute top-full left-0 z-20 mt-1.5 w-40 origin-top rounded-xl border border-[#E7F0F8] bg-white p-1.5 shadow-[0_8px_24px_#040C4214] transition-[opacity,transform,visibility] duration-200 ease-out ${
+                            open
+                              ? "visible translate-y-0 opacity-100"
+                              : "pointer-events-none invisible -translate-y-2 opacity-0"
+                          }`}
+                        >
+                          {ranges.map((item, index) => (
+                            <li
+                              key={item.label}
+                              role="option"
+                              aria-selected={index === selected}
+                              onClick={() => {
+                                setSelected(index);
+                                setOpen(false);
+                              }}
+                              className={`flex cursor-pointer items-center justify-between gap-2 rounded-lg px-3 py-2 text-[14px] hover:bg-[#F1F4F8] ${
+                                index === selected
+                                  ? "text-[#1890FF]"
+                                  : "text-[#121212]"
+                              }`}
+                            >
+                              {item.label}
+                              {index === selected && (
+                                <GoCheck
+                                  aria-hidden="true"
+                                  className="size-4"
+                                />
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
 
-                    {/* -mr-6 lets the lines run right to the card's edge on phones */}
-                    <div className="-mr-6 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] md:mr-0 [&::-webkit-scrollbar]:hidden">
-                      <div className="w-full min-w-[400px] md:min-w-0">
-                        {/* Lines */}
-                        <div className="relative h-[274px] md:h-[240px]">
-                          <svg
-                            viewBox="0 0 100 100"
-                            preserveAspectRatio="none"
-                            className="absolute inset-0 h-full w-full overflow-visible"
-                            role="img"
-                            aria-label="Performance trends chart"
+                    {/* Chart: the numbers stay fixed on the left. On phones the lines
+                        run past the card's right edge and can be swiped sideways;
+                        from tablet width up everything fits. */}
+                    <div className="mt-5 flex md:mt-4">
+                      {/* Numbers on the left */}
+                      <div className="relative h-[274px] w-[30px] shrink-0 md:h-[240px]">
+                        {Y_LABELS.map((value) => (
+                          <span
+                            key={value}
+                            className="absolute left-0 -translate-y-1/2 text-[14px] font-normal leading-5 text-[#73818C]"
+                            style={{
+                              top: `${((Y_MAX - value) / (Y_MAX - Y_MIN)) * 100}%`,
+                            }}
                           >
-                            {/* Fine dashed line */}
-                            <path
-                              d={linePath(previousPoints)}
-                              fill="none"
-                              stroke="#121212"
-                              strokeWidth="1"
-                              strokeDasharray="2 2"
-                              strokeLinejoin="round"
-                              vectorEffect="non-scaling-stroke"
-                            />
+                            {value}k
+                          </span>
+                        ))}
+                      </div>
 
-                            {/* Thin solid line, with no shadow or fill under it */}
-                            <path
-                              d={smoothPath(currentPoints)}
-                              fill="none"
-                              stroke="#121212"
-                              strokeWidth="1.3"
-                              strokeLinejoin="round"
-                              vectorEffect="non-scaling-stroke"
-                            />
-                          </svg>
-                        </div>
-
-                        {/* Day names under the lines */}
-                        <div className="relative mt-2 h-5">
-                          {range.xLabels.map((label, index) => (
-                            <span
-                              key={label}
-                              className="absolute -translate-x-1/2 whitespace-nowrap text-[14px] font-normal leading-5 text-[#73818C]"
-                              style={{ left: `${currentPoints[index][0]}%` }}
+                      {/* -mr-6 lets the lines run right to the card's edge on phones */}
+                      <div className="-mr-6 min-w-0 flex-1 overflow-x-auto [scrollbar-width:none] md:mr-0 [&::-webkit-scrollbar]:hidden">
+                        <div className="w-full min-w-[400px] md:min-w-0">
+                          {/* Lines */}
+                          <div className="relative h-[274px] md:h-[240px]">
+                            <svg
+                              viewBox="0 0 100 100"
+                              preserveAspectRatio="none"
+                              className="absolute inset-0 h-full w-full overflow-visible"
+                              role="img"
+                              aria-label="Performance trends chart"
                             >
-                              {label}
-                            </span>
-                          ))}
+                              {/* Fine dashed line */}
+                              <path
+                                d={linePath(previousPoints)}
+                                fill="none"
+                                stroke="#121212"
+                                strokeWidth="1"
+                                strokeDasharray="2 2"
+                                strokeLinejoin="round"
+                                vectorEffect="non-scaling-stroke"
+                              />
+
+                              {/* Thin solid line, with no shadow or fill under it */}
+                              <path
+                                d={smoothPath(currentPoints)}
+                                fill="none"
+                                stroke="#121212"
+                                strokeWidth="1.3"
+                                strokeLinejoin="round"
+                                vectorEffect="non-scaling-stroke"
+                              />
+                            </svg>
+                          </div>
+
+                          {/* Day names under the lines */}
+                          <div className="relative mt-2 h-5">
+                            {range.xLabels.map((label, index) => (
+                              <span
+                                key={label}
+                                className="absolute -translate-x-1/2 whitespace-nowrap text-[14px] font-normal leading-5 text-[#73818C]"
+                                style={{ left: `${currentPoints[index][0]}%` }}
+                              >
+                                {label}
+                              </span>
+                            ))}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </section>
-              </div>
+                  </section>
+                </div>
 
-              <div className="min-w-0">
-                <h2
-                  data-open
-                  className="mt-6 text-[14px] font-medium text-[#121212] md:hidden"
-                >
-                  Data Distribution
-                </h2>
-
-                {/* Donut with the figure in the middle, then the two-column legend */}
-                <section
-                  data-open
-                  className="mt-6 w-full rounded-2xl border border-[#E7F0F8] bg-white px-4 pt-6.5 pb-7 md:mt-0 md:pt-4 md:pb-4"
-                >
-                  <h2 className="hidden text-[14px] font-medium leading-5 text-[#121212] md:block">
+                <div className="min-w-0">
+                  <h2
+                    data-open
+                    className="mt-6 text-[14px] font-medium text-[#121212] md:hidden"
+                  >
                     Data Distribution
                   </h2>
 
-                  <div className="relative mx-auto size-30 md:mt-13 md:size-37.5">
-                    <svg
-                      viewBox="0 0 120 120"
-                      className="size-full -rotate-90"
-                      role="img"
-                      aria-label="Data usage breakdown"
-                    >
-                      {arcs.map((arc) => {
-                        // Only the part of the arc the sweep has reached
-                        const visible = Math.max(
-                          0,
-                          Math.min(arc.length, sweep * DONUT_C - arc.offset),
-                        );
-                        return (
-                          <circle
-                            key={arc.id}
-                            cx="60"
-                            cy="60"
-                            r={DONUT_R}
-                            fill="none"
-                            stroke={arc.color}
-                            strokeWidth="5"
-                            strokeDasharray={`${visible} ${DONUT_C}`}
-                            strokeDashoffset={-arc.offset}
+                  {/* Donut with the figure in the middle, then the two-column legend */}
+                  <section
+                    data-open
+                    className="mt-6 w-full rounded-2xl border border-[#E7F0F8] bg-white px-4 pt-6.5 pb-7 md:mt-0 md:pt-4 md:pb-4"
+                  >
+                    <h2 className="hidden text-[14px] font-medium leading-5 text-[#121212] md:block">
+                      Data Distribution
+                    </h2>
+
+                    <div className="relative mx-auto size-30 md:mt-13 md:size-37.5">
+                      <svg
+                        viewBox="0 0 120 120"
+                        className="size-full -rotate-90"
+                        role="img"
+                        aria-label="Data usage breakdown"
+                      >
+                        {arcs.map((arc) => {
+                          // Only the part of the arc the sweep has reached
+                          const visible = Math.max(
+                            0,
+                            Math.min(arc.length, sweep * DONUT_C - arc.offset),
+                          );
+                          return (
+                            <circle
+                              key={arc.id}
+                              cx="60"
+                              cy="60"
+                              r={DONUT_R}
+                              fill="none"
+                              stroke={arc.color}
+                              strokeWidth="5"
+                              strokeDasharray={`${visible} ${DONUT_C}`}
+                              strokeDashoffset={-arc.offset}
+                            />
+                          );
+                        })}
+                      </svg>
+
+                      <span className="absolute inset-0 flex items-center justify-center text-[28px] font-normal leading-none md:text-[32px] text-[#121212]">
+                        {Math.round(USAGE_TOTAL * progress)}%
+                      </span>
+                    </div>
+
+                    {/* Legend: User data and Analytics on the first row,
+                        System Logs and API Calls on the second */}
+                    <ul className="mt-11 grid grid-cols-[7fr_4fr] gap-x-2 gap-y-1 md:mt-13 md:grid-cols-2 md:px-1">
+                      {usageSegments.map((segment) => (
+                        <li
+                          key={segment.id}
+                          className="flex min-w-0 items-center gap-1.5 md:even:justify-end"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="size-1.5 shrink-0 rounded-full"
+                            style={{ backgroundColor: segment.color }}
                           />
-                        );
-                      })}
-                    </svg>
-
-                    <span className="absolute inset-0 flex items-center justify-center text-[28px] font-normal leading-none md:text-[32px] text-[#121212]">
-                      {Math.round(USAGE_TOTAL * progress)}%
-                    </span>
-                  </div>
-
-                  {/* Legend: User data and Analytics on the first row,
-                      System Logs and API Calls on the second */}
-                  <ul className="mt-11 grid grid-cols-[7fr_4fr] gap-x-2 gap-y-1 md:mt-13 md:grid-cols-2 md:px-1">
-                    {usageSegments.map((segment) => (
-                      <li
-                        key={segment.id}
-                        className="flex min-w-0 items-center gap-1.5 md:even:justify-end"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="size-1.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: segment.color }}
-                        />
-                        <p className="whitespace-nowrap text-[12px] font-normal leading-4.5 text-[#121212]">
-                          {segment.label}:{" "}
-                          {Math.round(segment.target * progress)}%
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </div>
-            </div>
-
-            <h3
-              data-open
-              className="mt-6 text-[14px] font-medium text-[#121212] md:hidden"
-            >
-              Recent Data Activity
-            </h3>
-
-            {/* On tablet and desktop the heading moves inside the card, beside the search */}
-            <div
-              data-open
-              className={`mt-6 w-full rounded-3xl border border-[#E7F0F8] bg-white p-6 md:mt-4 md:rounded-2xl ${
-                connected
-                  ? "md:py-6"
-                  : "min-h-138.25 gap-2.5 md:min-h-0 md:py-15"
-              }`}
-            >
-              <div className="flex flex-col md:flex-row md:items-center md:justify-between">
-                <h3 className="hidden text-[14px] font-medium text-[#121212] md:block">
-                  Recent Data Activity
-                </h3>
-
-                <div className="flex w-full items-center gap-5 md:w-auto">
-                  <div className="relative w-full max-w-73.75 md:w-69.5">
-                    <IoIosSearch
-                      aria-hidden="true"
-                      className="absolute top-2 ml-2 text-[#73818C]"
-                    />
-
-                    <input
-                      type="text"
-                      placeholder="Search"
-                      aria-label="Search"
-                      className="block h-8 w-full rounded-lg border border-[#E7F0F8] px-8 py-1.25 text-[14px] font-normal placeholder:text-[#73818C]"
-                    />
-                  </div>
-
-                  {/* Tablet and desktop: Export sits beside the search */}
-                  {connected && (
-                    <button
-                      data-connected
-                      type="button"
-                      className="hidden h-8 shrink-0 cursor-pointer items-center gap-2.5 rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9] md:flex"
-                    >
-                      Export
-                      <LuDownload aria-hidden="true" />
-                    </button>
-                  )}
+                          <p className="whitespace-nowrap text-[12px] font-normal leading-4.5 text-[#121212]">
+                            {segment.label}:{" "}
+                            {Math.round(segment.target * progress)}%
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 </div>
               </div>
 
-              {/* Table header. Phone: ID and Source only. Tablet and desktop: all
-                  six columns, and the table scrolls sideways if the card is too
-                  narrow instead of squashing. */}
-              <div className="mt-6 overflow-x-auto">
-                <div className="md:min-w-[900px]">
-                  <div className="grid grid-cols-2 border border-[#F0F5FF] bg-[#F8FAFC] md:grid-cols-6">
-                    {tableColumns.map((column, index) => (
-                      <div
-                        key={column}
-                        className={`items-center justify-between px-4 py-3 md:px-3 ${
-                          index >= 2 ? "hidden md:flex" : "flex"
-                        }`}
-                      >
-                        <p className="text-[14px] font-medium text-[#171A1C]">
-                          {column}
-                        </p>
-                        <LuArrowUpDown
-                          aria-hidden="true"
-                          className={index === 1 ? "hidden md:block" : ""}
-                        />
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Rows: sample data, only after Connect. 5 on phones, 10 from tablet up. */}
-                  {connected &&
-                    activityRows.map((row, index) => (
-                      <div
-                        key={index}
-                        data-row
-                        className={`grid-cols-2 items-center border-b border-[#E7F0F8] md:grid-cols-6 ${
-                          index >= 5 ? "hidden md:grid" : "grid"
-                        }`}
-                      >
-                        <p className="px-4 py-4 text-[14px] leading-5 text-[#121212] md:px-3">
-                          {row.id}
-                        </p>
-                        <p className="px-4 py-4 text-[14px] leading-5 text-[#121212] md:px-3">
-                          {row.source}
-                        </p>
-                        <p className="hidden px-3 py-4 text-[14px] leading-5 text-[#121212] md:block">
-                          {row.type}
-                        </p>
-                        <p className="hidden px-3 py-4 text-[14px] leading-5 text-[#121212] md:block">
-                          {row.time}
-                        </p>
-                        <div className="hidden px-3 py-4 md:block">
-                          <span className="inline-block rounded-md bg-[#E9F7EE] px-2 py-0.5 text-[12px] font-normal leading-5 text-[#237A3B]">
-                            {row.status}
-                          </span>
-                        </div>
-                        <div className="hidden px-3 py-3 md:block">
-                          <button
-                            type="button"
-                            aria-label="Row actions"
-                            className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#121212] hover:bg-[#F1F4F8]"
-                          >
-                            <FiMoreHorizontal aria-hidden="true" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-
-              {/* Phone: Export sits at the bottom of the card */}
-              {connected && (
-                <button
-                  data-connected
-                  type="button"
-                  className="mt-6 flex h-8 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-[14px] font-normal text-white hover:bg-[#096DD9] md:hidden"
-                >
-                  Export
-                  <LuDownload aria-hidden="true" />
-                </button>
-              )}
-
-              {/* Before connecting: the empty state */}
-              {!connected && (
-                <>
-                  <div className="mt-6 flex flex-col items-center justify-center gap-2 text-center">
-                    <img src={ex} alt="" className="h-45 w-45" />
-
-                    <p className="text-[14px] font-normal text-[#73818C]">
-                      No data available yet. Upload files or sync your data
-                      source to get started.
-                    </p>
-                  </div>
-
-                  {/* Buttons: stacked on phones, side by side from tablet up */}
-                  <div className="mt-6 flex flex-col items-center gap-4 md:flex-row md:justify-center md:gap-5">
-                    <button
-                      type="button"
-                      className="flex h-8 w-31.25 cursor-pointer items-center gap-2.5 rounded-lg border border-[#E7F0F8] bg-white px-3 py-1.25 hover:bg-[#F8FAFC]"
-                    >
-                      <span className="whitespace-nowrap text-[14px] font-normal text-[#121212]">
-                        Upload Now
-                      </span>
-                      <LuUpload aria-hidden="true" className="mt-0.5" />
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={connect}
-                      className="flex h-8 w-full max-w-73.25 cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 py-1.25 text-white hover:bg-[#096DD9] md:w-auto"
-                    >
-                      <IoIosLink aria-hidden="true" />
-                      <span className="text-[14px] font-normal">
-                        Connect a data source
-                      </span>
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* Pagination: only after Connect. The pages are sample numbers. */}
-            {connected && (
-              <div
-                data-connected
-                className="mt-4 flex items-center justify-between gap-3"
+              <h3
+                data-open
+                className="mt-6 text-[14px] font-medium text-[#121212]"
               >
-                <button
-                  type="button"
-                  className="hidden h-8 cursor-pointer items-center gap-3 rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#121212] md:flex"
-                >
-                  10/page
-                  <GoChevronDown aria-hidden="true" className="size-3.5" />
-                </button>
+                Recent Data Activity
+              </h3>
+            </div>
 
-                <nav
-                  aria-label="Pagination"
-                  className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-end"
-                >
-                  <button
-                    type="button"
-                    disabled={page === 1}
-                    onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="h-8 cursor-pointer rounded-lg bg-white px-3 text-[14px] font-normal text-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <span className="md:hidden">Prev</span>
-                    <span className="hidden md:inline">Previous</span>
-                  </button>
-
-                  {[1, 2, 3, 4, "…", 10].map((item) =>
-                    item === "…" ? (
-                      <span
-                        key="dots"
-                        aria-hidden="true"
-                        className="px-2 text-[14px] text-[#121212]"
-                      >
-                        …
-                      </span>
-                    ) : (
-                      <button
-                        key={item}
-                        type="button"
-                        aria-current={page === item ? "page" : undefined}
-                        onClick={() => setPage(item as number)}
-                        className={`h-8 min-w-8 cursor-pointer rounded-lg px-2 text-[14px] font-normal ${
-                          item === 4 ? "hidden md:block" : ""
-                        } ${
-                          page === item
-                            ? "border border-[#1890FF] bg-white text-[#1890FF]"
-                            : "bg-white text-[#121212]"
-                        }`}
-                      >
-                        {item}
-                      </button>
-                    ),
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={page === 10}
-                    onClick={() => setPage((p) => Math.min(10, p + 1))}
-                    className="h-8 cursor-pointer rounded-lg bg-white px-3 text-[14px] font-normal text-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    Next
-                  </button>
-                </nav>
-              </div>
-            )}
+            {/* Recent Data Activity: the same card as the Data page, with tabs,
+                search, filters, row actions, Record Details, edit / delete,
+                Upload, Export and pagination */}
+            <div
+              ref={activityRef}
+              data-open
+              className={recordOpen ? undefined : "mt-4"}
+            >
+              <DataActivities
+                connected={connected}
+                onConnect={connect}
+                onRecordOpenChange={setRecordOpen}
+              />
+            </div>
           </div>
         </div>
       </main>
