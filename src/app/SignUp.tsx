@@ -24,12 +24,41 @@ import c2 from "../assets/chart 2.svg";
 /*                                  AUTH API                                  */
 /* ========================================================================== */
 
-const API_URL = "https://insighthub-backend-8f6u.onrender.com/api/auth";
+// Used when VITE_API_URL is not set, e.g. it was not added on the hosting site
+const DEFAULT_API_URL = "https://insighthub-backend-8f6u.onrender.com";
+
+// Reads VITE_API_URL and repairs the usual mistakes: quotes, a missing
+// "https://", a slash or "/api/auth" at the end, or localhost on the live site
+const getApiBaseUrl = () => {
+  let url = ((import.meta.env.VITE_API_URL as string | undefined) ?? "")
+    .trim()
+    .replace(/^["']+|["';]+$/g, "");
+
+  let isLocal = /^(https?:\/\/)?(localhost|127\.0\.0\.1)/i.test(url);
+
+  if (!url || (import.meta.env.PROD && isLocal)) {
+    url = DEFAULT_API_URL;
+    isLocal = false;
+  }
+
+  if (!/^https?:\/\//i.test(url)) {
+    url = `${isLocal ? "http" : "https"}://${url}`;
+  }
+
+  // A live https site is not allowed to call an http address
+  if (import.meta.env.PROD) url = url.replace(/^http:/i, "https:");
+
+  return url.replace(/\/+$/, "").replace(/\/api(\/auth)?$/i, "");
+};
+
+// Register, verify and resend all use this one address
+const API_URL = `${getApiBaseUrl()}/api/auth`;
 
 // A sleeping server can take a while to answer the first request
 const REQUEST_TIMEOUT_MS = 60_000;
 
 // Where the login token is saved, if the backend sends one back
+// (the backend currently signs you in with a cookie instead)
 const TOKEN_KEY = "insightshub-token";
 
 type RegisterDetails = {
@@ -41,13 +70,23 @@ type RegisterDetails = {
   business: string;
   tag: string;
   password: string;
+  confirmPassword: string;
 };
 
-// The request bodies. If the backend expects different field names
-// (e.g. "otp" instead of "code"), change them HERE only.
+// The request bodies. They use the exact field names the backend reads in
+// authController.js. If the backend changes, change them HERE only.
 const registerBody = (details: RegisterDetails) => ({
-  ...details,
-  phone: details.phone || undefined, // left out when empty
+  firstName: details.firstName,
+  lastName: details.lastName,
+  email: details.email,
+  businessType: details.business, // backend field: businessType
+  tags: details.tag ? [details.tag] : [], // backend field: tags (an array)
+  password: details.password,
+  confirmPassword: details.confirmPassword, // required by the backend
+  // The backend does not read these two yet, so they are ignored until you
+  // add them to the user model and the register controller
+  phone: details.phone || undefined,
+  country: details.country,
 });
 const verifyBody = (email: string, code: string) => ({ email, code });
 const resendBody = (email: string) => ({ email });
@@ -63,7 +102,7 @@ type ApiResponse = {
 };
 
 const postAuth = async (
-  endpoint: "register" | "verify" | "resend-verification",
+  endpoint: "register" | "verify-account" | "resend-verification",
   body: object,
 ): Promise<ApiResponse> => {
   const controller = new AbortController();
@@ -76,6 +115,8 @@ const postAuth = async (
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: controller.signal,
+      // Lets the browser keep the login cookie the backend sets after verify
+      credentials: "include",
     });
   } catch {
     throw new Error(
@@ -165,7 +206,8 @@ const FlagIcon = ({ iso }: { iso: string }) => {
   );
 };
 
-// Placeholder options: replace with your real ones
+// These must match BUSINESS_TYPES and USER_TAGS in models/userModel.js exactly
+// (same spelling and capital letters), or the backend rejects them
 const businessTypes = [
   "Retail",
   "E-commerce",
@@ -753,7 +795,8 @@ const CountryDropdown = ({ id, value, onChange }: CountryDropdownProps) => {
 //      wrong code: the boxes come back with the error message
 
 const CODE_LENGTH = 6;
-const RESEND_SECONDS = 30;
+// Matches the backend's resend cooldown (OTP_RESEND_COOLDOWN_SECONDS = 60)
+const RESEND_SECONDS = 60;
 
 // Must match STORAGE_KEY in the home page (MainHome), which remembers that
 // Connect was clicked
@@ -813,9 +856,28 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
 
   const complete = digits.every((d) => d !== "");
 
+  // One digit typed fills that box. Several digits at once (a code suggested
+  // by the keyboard or autofilled) are spread over the boxes from here on.
   const handleChange = (index: number, raw: string) => {
-    const value = raw.replace(/\D/g, "").slice(-1);
+    const cleaned = raw.replace(/\D/g, "");
     setError("");
+
+    if (cleaned.length > 1) {
+      const chunk = cleaned.slice(0, CODE_LENGTH - index);
+
+      setDigits((prev) => {
+        const next = [...prev];
+        chunk.split("").forEach((d, i) => {
+          next[index + i] = d;
+        });
+        return next;
+      });
+
+      inputs.current[Math.min(index + chunk.length, CODE_LENGTH - 1)]?.focus();
+      return;
+    }
+
+    const value = cleaned.slice(-1);
 
     setDigits((prev) => {
       const next = [...prev];
@@ -911,7 +973,7 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
 
     try {
       const result = await postAuth(
-        "verify",
+        "verify-account",
         verifyBody(email, digits.join("")),
       );
       if (!mounted.current) return;
@@ -992,7 +1054,6 @@ const VerifyCode = ({ email, onBack }: VerifyCodeProps) => {
                 type="text"
                 inputMode="numeric"
                 autoComplete={index === 0 ? "one-time-code" : "off"}
-                maxLength={1}
                 value={digit}
                 readOnly={verifying}
                 aria-label={`Digit ${index + 1}`}
@@ -1182,8 +1243,9 @@ const SignUp = () => {
     e.preventDefault();
     if (!isValid || submitting) return;
 
-    // Full phone number, e.g. "+2349012345678" (a leading 0 is dropped)
-    const digits = phone.trim().replace(/^0+/, "");
+    // Full phone number, e.g. "+2349012345678": only digits are kept and a
+    // leading 0 is dropped
+    const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
     const fullPhone = digits ? `${dialCode}${digits}` : "";
     const address = email.trim();
 
@@ -1202,6 +1264,7 @@ const SignUp = () => {
           business,
           tag,
           password,
+          confirmPassword,
         }),
       );
       if (mounted.current) openVerify(address);
