@@ -119,7 +119,8 @@ const pageItems = (current: number, total: number): (number | string)[] => {
   );
 };
 
-// Table columns: all six on every screen (phones scroll sideways)
+// Table columns: all six on every screen once records exist (phones scroll
+// sideways). The empty state shows only the first two on phones.
 const tableColumns = ["ID", "Source", "Type", "Time", "Status", "Actions"];
 
 /* ------------------------------- Data types -------------------------------- */
@@ -272,13 +273,53 @@ const recordTags = [
   "Operations",
 ];
 
-// Colour of the status chip. Only "Processed" is in your design: the other
-// two are placeholders.
+// Colour of the status chip, in light and dark mode. The dark values follow
+// the `group` + data-dark on the wrapper (or on the pop-up the chip is in).
 const statusStyles: Record<string, string> = {
-  Processed: "bg-[#E8F7EE] text-[#237A3B]",
-  Processing: "bg-[#FFF7E0] text-[#B7791F]",
-  Failed: "bg-[#FDECEC] text-[#E74C3C]",
+  Processed:
+    "bg-[#E8F7EE] text-[#237A3B] group-data-[dark=true]:bg-[#0F2B1C] group-data-[dark=true]:text-[#4ADE80]",
+  Processing:
+    "bg-[#FFF7E0] text-[#B7791F] group-data-[dark=true]:bg-[#33290F] group-data-[dark=true]:text-[#F5C451]",
+  Failed:
+    "bg-[#FDECEC] text-[#E74C3C] group-data-[dark=true]:bg-[#3A1717] group-data-[dark=true]:text-[#FF7A70]",
 };
+
+// Used for any status that is not in the list above
+const statusFallback =
+  "bg-[#F1F4F8] text-[#52647A] group-data-[dark=true]:bg-[#1E2A38] group-data-[dark=true]:text-[#8A97A6]";
+
+/* --------------------------- Dark mode card looks --------------------------- */
+// The Data Activity card has no border in dark mode. It stands out from the
+// page with its own surface colour and a soft shadow instead. Every `group-
+// data-[dark=true]` value follows the data-dark on the wrapper below, so it
+// agrees with your light / dark toggle.
+
+// A soft shadow that lifts the card off the dark page
+const darkCardShadow =
+  "group-data-[dark=true]:shadow-[0_12px_40px_-12px_rgba(0,0,0,0.65)]";
+
+// The main card
+const cardClass = `w-full rounded-3xl border border-[#E7F0F8] bg-white p-4 md:rounded-2xl md:p-6 group-data-[dark=true]:border-0 group-data-[dark=true]:bg-[#0F1620] ${darkCardShadow}`;
+
+// Main text colour in dark mode
+const darkText = "group-data-[dark=true]:text-[#F1F4F8]";
+
+// Quiet grey text (and icons) in dark mode
+const darkMuted = "group-data-[dark=true]:text-[#8A97A6]";
+
+// Buttons and boxes on the card: a soft surface instead of a border
+const darkSoftButton =
+  "group-data-[dark=true]:border-transparent group-data-[dark=true]:bg-[#1A2432] group-data-[dark=true]:text-[#F1F4F8] group-data-[dark=true]:hover:bg-[#243244]";
+
+const searchIconClass = `pointer-events-none absolute top-2 left-2.5 text-[#73818C] ${darkMuted}`;
+const searchInputClass =
+  "block h-8 w-full min-w-0 rounded-lg border border-[#E7F0F8] px-8 py-1.25 text-[14px] font-normal text-[#121212] outline-none placeholder:text-[#73818C] focus:border-[#1890FF] group-data-[dark=true]:border-transparent group-data-[dark=true]:bg-[#1A2432] group-data-[dark=true]:text-[#F1F4F8] group-data-[dark=true]:placeholder:text-[#6B7A8C] group-data-[dark=true]:focus:border-[#6DB6FF]";
+
+// The grey bar with the column names
+const tableHeadClass =
+  "border border-[#F0F5FF] bg-[#F8FAFC] group-data-[dark=true]:border-transparent group-data-[dark=true]:bg-[#16202C]";
+const columnNameClass = `text-[14px] font-medium text-[#171A1C] ${darkText}`;
+const sortIconClass = darkMuted;
 
 const labelClass =
   "text-[14px] font-medium leading-5 text-[#121212] group-data-[dark=true]:text-[#F1F4F8]";
@@ -536,7 +577,9 @@ const useIsDark = (ref: RefObject<HTMLElement | null>) => {
 /* ============================ Data Activities ============================== */
 
 type DataActivitiesProps = {
-  // Whether the data source has been connected (owned by the Home page)
+  // Whether the data source has been connected (owned by the Home page).
+  // Still passed in by the Home page, but the card no longer changes its look
+  // with it: with no records it always shows the same empty state.
   connected: boolean;
   // Called when "Connect a data source" is pressed
   onConnect: () => void;
@@ -546,7 +589,6 @@ type DataActivitiesProps = {
 };
 
 const DataActivities = ({
-  connected,
   onConnect,
   onRecordOpenChange,
 }: DataActivitiesProps) => {
@@ -1019,7 +1061,13 @@ const DataActivities = ({
   }, []);
 
   return (
-    <div ref={rootRef} className="w-full min-w-0 bg-[#F1F4F8]">
+    // `group` + data-dark let every part of the card follow the light / dark
+    // toggle. The background class stays: the dark-mode check reads its colour.
+    <div
+      ref={rootRef}
+      data-dark={isDark}
+      className="group w-full min-w-0 bg-[#F1F4F8]"
+    >
       {/* The three dots swap the table for the Record Details screen */}
       {viewed ? (
         <div data-dark={isDark} className="group pb-8">
@@ -1038,7 +1086,9 @@ const DataActivities = ({
             </h4>
           </div>
 
-          <div className="mt-6 w-full rounded-3xl border border-transparent bg-white p-4 group-data-[dark=true]:border-[#1E2A38] group-data-[dark=true]:bg-[#0F1620]">
+          <div
+            className={`mt-6 w-full rounded-3xl border border-transparent bg-white p-4 group-data-[dark=true]:bg-[#0F1620] ${darkCardShadow}`}
+          >
             {/* Header: id, title, type, tags and status */}
             <div className="min-h-73.5 w-full rounded-2xl bg-linear-to-b from-[#EEF3FA] from-30% to-[#CFE2FB] p-4 group-data-[dark=true]:from-[#16263D] group-data-[dark=true]:to-[#0F2F5C]">
               <h4 className="text-[12px] font-normal text-[#73818C] group-data-[dark=true]:text-[#8A97A6]">
@@ -1065,8 +1115,7 @@ const DataActivities = ({
               <p className={`${detailMuted} mt-2`}>Status</p>
               <p
                 className={`${detailChip} ${
-                  detailStatusStyles[viewed.status] ??
-                  "bg-[#F1F4F8] text-[#52647A] group-data-[dark=true]:bg-[#1E2A38] group-data-[dark=true]:text-[#8A97A6]"
+                  detailStatusStyles[viewed.status] ?? statusFallback
                 }`}
               >
                 {viewed.status}
@@ -1161,8 +1210,7 @@ const DataActivities = ({
                   <h3 className={detailMuted}>Status</h3>
                   <p
                     className={`${detailChip} ${
-                      detailStatusStyles[viewed.status] ??
-                      "bg-[#F1F4F8] text-[#52647A] group-data-[dark=true]:bg-[#1E2A38] group-data-[dark=true]:text-[#8A97A6]"
+                      detailStatusStyles[viewed.status] ?? statusFallback
                     }`}
                   >
                     {viewed.status}
@@ -1270,152 +1318,198 @@ const DataActivities = ({
         </div>
       ) : (
         <>
-          <section className="w-full rounded-3xl border border-[#E7F0F8] bg-white p-4 md:rounded-2xl md:p-6">
-            {/* Tabs: they scroll sideways on very narrow screens instead of wrapping.
-                Each tab shows how many uploaded records it holds. */}
-            <div
-              role="tablist"
-              aria-label="Data status"
-              className="flex items-center gap-1 overflow-x-auto px-2 [scrollbar-width:none] md:px-0 [&::-webkit-scrollbar]:hidden"
-            >
-              {tabs.map((tab) => {
-                const selected = activeTab === tab.id;
+          <section className={cardClass}>
+            {hasRows ? (
+              <>
+                {/* Tabs: they scroll sideways on very narrow screens instead of wrapping.
+                    Each tab shows how many uploaded records it holds. */}
+                <div
+                  role="tablist"
+                  aria-label="Data status"
+                  className="flex items-center gap-1 overflow-x-auto px-2 [scrollbar-width:none] md:px-0 [&::-webkit-scrollbar]:hidden"
+                >
+                  {tabs.map((tab) => {
+                    const selected = activeTab === tab.id;
 
-                return (
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        onClick={() => selectTab(tab.id)}
+                        className={`flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[14px] font-normal ${
+                          selected
+                            ? "bg-[#F1F4F8] text-[#121212] group-data-[dark=true]:bg-[#1A2432] group-data-[dark=true]:text-[#F1F4F8]"
+                            : "text-[#52647A] hover:bg-[#F8FAFC] group-data-[dark=true]:text-[#8A97A6] group-data-[dark=true]:hover:bg-[#16202C]"
+                        }`}
+                      >
+                        {tab.label}
+                        <span className="tabular-nums">{tabCount(tab.id)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Search and Filters */}
+                <div className="mt-4 flex items-center gap-3">
+                  <div className="relative min-w-0 flex-1 md:max-w-69.5 md:flex-none md:basis-69.5">
+                    <IoIosSearch
+                      aria-hidden="true"
+                      className={searchIconClass}
+                    />
+
+                    <input
+                      type="text"
+                      placeholder="Search"
+                      aria-label="Search"
+                      className={searchInputClass}
+                    />
+                  </div>
+
+                  {/* Opens the filters modal. A blue number shows how many are applied. */}
                   <button
-                    key={tab.id}
+                    ref={filtersButtonRef}
                     type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => selectTab(tab.id)}
-                    className={`flex h-8 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[14px] font-normal ${
-                      selected
-                        ? "bg-[#F1F4F8] text-[#121212]"
-                        : "text-[#52647A] hover:bg-[#F8FAFC]"
-                    }`}
+                    aria-haspopup="dialog"
+                    aria-expanded={filtersMounted}
+                    onClick={openFilters}
+                    className={`flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#121212] hover:bg-[#F8FAFC] ${darkSoftButton}`}
                   >
-                    {tab.label}
-                    <span>{tabCount(tab.id)}</span>
+                    <LuSlidersHorizontal
+                      aria-hidden="true"
+                      className="size-3.5"
+                    />
+                    Filters
+                    {appliedCount > 0 && (
+                      <span className="flex size-4 items-center justify-center rounded-full bg-[#1890FF] text-[10px] font-medium leading-none text-white">
+                        {appliedCount}
+                      </span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
+                </div>
 
-            {/* Search and Filters */}
-            <div className="mt-4 flex items-center gap-3">
-              <div className="relative min-w-0 flex-1 md:max-w-69.5 md:flex-none md:basis-69.5">
-                <IoIosSearch
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-2 left-2.5 text-[#73818C]"
-                />
+                {/* Table: all six columns on every screen size. When the card is too
+                    narrow, it scrolls left and right instead of squashing. */}
+                <div className="mt-4 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <div className="min-w-[900px]">
+                    <div className={`grid grid-cols-6 ${tableHeadClass}`}>
+                      {tableColumns.map((column) => (
+                        <div
+                          key={column}
+                          className="flex items-center justify-between px-4 py-3 md:px-3"
+                        >
+                          <p className={columnNameClass}>{column}</p>
+                          <LuArrowUpDown
+                            aria-hidden="true"
+                            className={sortIconClass}
+                          />
+                        </div>
+                      ))}
+                    </div>
 
-                <input
-                  type="text"
-                  placeholder="Search"
-                  aria-label="Search"
-                  className="block h-8 w-full min-w-0 rounded-lg border border-[#E7F0F8] px-8 py-1.25 text-[14px] font-normal text-[#121212] outline-none placeholder:text-[#73818C] focus:border-[#1890FF]"
-                />
-              </div>
+                    {/* Rows: the records of the selected tab, 10 per page */}
+                    {pageRows.map((row) => (
+                      <div
+                        key={row.id}
+                        className={`grid grid-cols-6 items-center border-b border-[#E7F0F8] group-data-[dark=true]:border-[#1A2432] group-data-[dark=true]:hover:bg-[#131C28] ${
+                          rowMenu?.rowId === row.id
+                            ? "bg-[#F8FAFC] group-data-[dark=true]:bg-[#16202C]"
+                            : ""
+                        }`}
+                      >
+                        <p
+                          className={`px-4 py-4 text-[14px] leading-5 text-[#121212] md:px-3 ${darkText}`}
+                        >
+                          {row.id}
+                        </p>
+                        <p
+                          className={`truncate px-4 py-4 text-[14px] leading-5 text-[#121212] md:px-3 ${darkText}`}
+                        >
+                          {row.title}
+                        </p>
+                        <p
+                          className={`px-3 py-4 text-[14px] leading-5 text-[#121212] ${darkText}`}
+                        >
+                          {row.type || "—"}
+                        </p>
+                        <p
+                          className={`px-3 py-4 text-[14px] leading-5 text-[#121212] ${darkMuted}`}
+                        >
+                          {timeAgo(row.updatedAt)}
+                        </p>
+                        <div className="px-3 py-4">
+                          <span
+                            className={`inline-block rounded-md px-2 py-0.5 text-[12px] font-normal leading-5 ${
+                              statusStyles[row.status] ?? statusFallback
+                            }`}
+                          >
+                            {row.status}
+                          </span>
+                        </div>
+                        <div className="px-3 py-3">
+                          <button
+                            type="button"
+                            aria-label="Row actions"
+                            aria-expanded={rowMenu?.rowId === row.id}
+                            onClick={(e) =>
+                              toggleRowMenu(row.id, e.currentTarget)
+                            }
+                            className={`flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#121212] hover:bg-[#F1F4F8] ${darkText} group-data-[dark=true]:hover:bg-[#1A2432]`}
+                          >
+                            <FiMoreHorizontal aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-              {/* Opens the filters modal. A blue number shows how many are applied. */}
-              <button
-                ref={filtersButtonRef}
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={filtersMounted}
-                onClick={openFilters}
-                className="flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#121212] hover:bg-[#F8FAFC]"
-              >
-                <LuSlidersHorizontal aria-hidden="true" className="size-3.5" />
-                Filters
-                {appliedCount > 0 && (
-                  <span className="flex size-4 items-center justify-center rounded-full bg-[#1890FF] text-[10px] font-medium leading-none text-white">
-                    {appliedCount}
-                  </span>
+                {/* Records exist, but none in the selected tab */}
+                {tabRows.length === 0 && (
+                  <p
+                    className={`py-10 text-center text-[14px] font-normal text-[#73818C] ${darkMuted}`}
+                  >
+                    No {activeTabLabel.toLowerCase()} records.
+                  </p>
                 )}
-              </button>
-            </div>
+              </>
+            ) : (
+              <>
+                {/* No records yet: the empty state. It looks the same whether or
+                    not a data source is connected. */}
+                <div className="relative">
+                  <IoIosSearch aria-hidden="true" className={searchIconClass} />
 
-            {/* Table: all six columns on every screen size. When the card is too
-                narrow, it scrolls left and right instead of squashing. */}
-            <div className="mt-4 w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="min-w-[900px]">
-                <div className="grid grid-cols-6 border border-[#F0F5FF] bg-[#F8FAFC]">
-                  {tableColumns.map((column) => (
+                  <input
+                    type="text"
+                    placeholder="Search"
+                    aria-label="Search"
+                    className={searchInputClass}
+                  />
+                </div>
+
+                {/* Table header: ID and Source on phones, all six columns from
+                    tablet up */}
+                <div
+                  className={`mt-4 grid grid-cols-2 md:grid-cols-6 ${tableHeadClass}`}
+                >
+                  {tableColumns.map((column, index) => (
                     <div
                       key={column}
-                      className="flex items-center justify-between px-4 py-3 md:px-3"
+                      className={`items-center justify-between px-4 py-3 md:px-3 ${
+                        index < 2 ? "flex" : "hidden md:flex"
+                      }`}
                     >
-                      <p className="text-[14px] font-medium text-[#171A1C]">
-                        {column}
-                      </p>
-                      <LuArrowUpDown aria-hidden="true" />
+                      <p className={columnNameClass}>{column}</p>
+                      <LuArrowUpDown
+                        aria-hidden="true"
+                        className={sortIconClass}
+                      />
                     </div>
                   ))}
                 </div>
 
-                {/* Rows: the records of the selected tab, 10 per page */}
-                {pageRows.map((row) => (
-                  <div
-                    key={row.id}
-                    className={`grid grid-cols-6 items-center border-b border-[#E7F0F8] ${
-                      rowMenu?.rowId === row.id ? "bg-[#F8FAFC]" : ""
-                    }`}
-                  >
-                    <p className="px-4 py-4 text-[14px] leading-5 text-[#121212] md:px-3">
-                      {row.id}
-                    </p>
-                    <p className="truncate px-4 py-4 text-[14px] leading-5 text-[#121212] md:px-3">
-                      {row.title}
-                    </p>
-                    <p className="px-3 py-4 text-[14px] leading-5 text-[#121212]">
-                      {row.type || "—"}
-                    </p>
-                    <p className="px-3 py-4 text-[14px] leading-5 text-[#121212]">
-                      {timeAgo(row.updatedAt)}
-                    </p>
-                    <div className="px-3 py-4">
-                      <span
-                        className={`inline-block rounded-md px-2 py-0.5 text-[12px] font-normal leading-5 ${
-                          statusStyles[row.status] ??
-                          "bg-[#F1F4F8] text-[#52647A]"
-                        }`}
-                      >
-                        {row.status}
-                      </span>
-                    </div>
-                    <div className="px-3 py-3">
-                      <button
-                        type="button"
-                        aria-label="Row actions"
-                        aria-expanded={rowMenu?.rowId === row.id}
-                        onClick={(e) => toggleRowMenu(row.id, e.currentTarget)}
-                        className="flex size-8 cursor-pointer items-center justify-center rounded-lg text-[#121212] hover:bg-[#F1F4F8]"
-                      >
-                        <FiMoreHorizontal aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {connected && !hasRows && (
-              <p className="py-10 text-center text-[14px] font-normal text-[#73818C]">
-                No records yet. Press Upload to add one.
-              </p>
-            )}
-
-            {/* Records exist, but none in the selected tab */}
-            {hasRows && tabRows.length === 0 && (
-              <p className="py-10 text-center text-[14px] font-normal text-[#73818C]">
-                No {activeTabLabel.toLowerCase()} records.
-              </p>
-            )}
-
-            {/* Before connecting or uploading: the empty state */}
-            {!connected && !hasRows && (
-              <>
                 <div className="mt-6 flex flex-col items-center justify-center gap-2 text-center">
                   <img
                     src={ex}
@@ -1423,7 +1517,9 @@ const DataActivities = ({
                     className="h-40 w-40 min-[380px]:h-45 min-[380px]:w-45"
                   />
 
-                  <p className="max-w-80 text-[14px] font-normal text-[#73818C]">
+                  <p
+                    className={`max-w-80 text-[14px] font-normal text-[#73818C] ${darkMuted}`}
+                  >
                     No data available yet. Upload files or sync your data source
                     to get started.
                   </p>
@@ -1438,9 +1534,9 @@ const DataActivities = ({
                     aria-haspopup="dialog"
                     aria-expanded={editMounted}
                     onClick={(e) => openEdit(e.currentTarget)}
-                    className="flex h-8 w-31.25 cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#E7F0F8] bg-white px-3 py-1.25 hover:bg-[#F8FAFC]"
+                    className={`flex h-8 w-31.25 cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#E7F0F8] bg-white px-3 py-1.25 text-[#121212] hover:bg-[#F8FAFC] ${darkSoftButton}`}
                   >
-                    <span className="whitespace-nowrap text-[14px] font-normal text-[#121212]">
+                    <span className="whitespace-nowrap text-[14px] font-normal">
                       Upload Now
                     </span>
                     <LuUpload aria-hidden="true" className="mt-0.5" />
@@ -1461,8 +1557,9 @@ const DataActivities = ({
             )}
           </section>
 
-          {/* Upload and Export under the card, then the pages */}
-          {(connected || hasRows) && (
+          {/* Upload and Export under the card, then the pages. Only once there
+              are records. */}
+          {hasRows && (
             <>
               <div
                 data-connected
@@ -1482,7 +1579,7 @@ const DataActivities = ({
 
                 <button
                   type="button"
-                  className="flex h-8 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#E7F0F8] bg-[#F8FAFC] px-4 py-1.25 text-[14px] font-normal text-[#121212] hover:bg-[#F1F4F8] md:flex-none"
+                  className={`flex h-8 flex-1 cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[#E7F0F8] bg-[#F8FAFC] px-4 py-1.25 text-[14px] font-normal text-[#121212] hover:bg-[#F1F4F8] md:flex-none ${darkSoftButton}`}
                 >
                   Export
                   <LuDownload aria-hidden="true" />
@@ -1495,7 +1592,7 @@ const DataActivities = ({
               >
                 <button
                   type="button"
-                  className="hidden h-8 cursor-pointer items-center gap-3 rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#121212] md:flex"
+                  className={`hidden h-8 cursor-pointer items-center gap-3 rounded-lg border border-[#E7F0F8] bg-white px-3 text-[14px] font-normal text-[#121212] md:flex ${darkSoftButton}`}
                 >
                   10/page
                   <GoChevronDown aria-hidden="true" className="size-3.5" />
@@ -1509,7 +1606,7 @@ const DataActivities = ({
                     type="button"
                     disabled={currentPage === 1}
                     onClick={() => setPage(currentPage - 1)}
-                    className="h-8 cursor-pointer rounded-lg px-3 text-[14px] font-normal text-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`h-8 cursor-pointer rounded-lg px-3 text-[14px] font-normal text-[#121212] disabled:cursor-not-allowed disabled:opacity-50 ${darkText}`}
                   >
                     <span className="md:hidden">Prev</span>
                     <span className="hidden md:inline">Previous</span>
@@ -1520,7 +1617,7 @@ const DataActivities = ({
                       <span
                         key={item}
                         aria-hidden="true"
-                        className="px-2 text-[14px] text-[#121212]"
+                        className={`px-2 text-[14px] text-[#121212] ${darkText}`}
                       >
                         …
                       </span>
@@ -1532,8 +1629,8 @@ const DataActivities = ({
                         onClick={() => setPage(item)}
                         className={`h-8 min-w-8 cursor-pointer rounded-lg px-2 text-[14px] font-normal ${
                           currentPage === item
-                            ? "border border-[#1890FF] bg-white text-[#1890FF]"
-                            : "text-[#121212]"
+                            ? "border border-[#1890FF] bg-white text-[#1890FF] group-data-[dark=true]:bg-[#12315A] group-data-[dark=true]:text-[#6DB6FF]"
+                            : `text-[#121212] ${darkText}`
                         }`}
                       >
                         {item}
@@ -1545,7 +1642,7 @@ const DataActivities = ({
                     type="button"
                     disabled={currentPage === totalPages}
                     onClick={() => setPage(currentPage + 1)}
-                    className="h-8 cursor-pointer rounded-lg px-3 text-[14px] font-normal text-[#121212] disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`h-8 cursor-pointer rounded-lg px-3 text-[14px] font-normal text-[#121212] disabled:cursor-not-allowed disabled:opacity-50 ${darkText}`}
                   >
                     Next
                   </button>
@@ -2064,8 +2161,7 @@ const DataActivities = ({
                       aria-expanded={statusOpen}
                       onClick={() => setStatusOpen((prev) => !prev)}
                       className={`flex h-6 w-fit cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[12px] font-normal ${
-                        statusStyles[record.status] ??
-                        "bg-[#F1F4F8] text-[#52647A]"
+                        statusStyles[record.status] ?? statusFallback
                       }`}
                     >
                       {record.status}

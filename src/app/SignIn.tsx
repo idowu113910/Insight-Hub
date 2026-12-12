@@ -12,17 +12,12 @@ import {
 import logo from "../assets/logo.svg";
 import dollar from "../assets/dollar sign.svg";
 import c2 from "../assets/chart 2.svg";
+import { AUTH_URL, getMe } from "../parts/authApi";
+import { saveUser } from "../layout/UserState";
 
 /* ------------------------------- Login API ------------------------------- */
 
-const API_BASE = (
-  (import.meta.env.VITE_API_URL as string | undefined) ||
-  "https://insighthub-backend-8f6u.onrender.com"
-)
-  .replace(/\/+$/, "")
-  .replace(/\/api(\/auth)?$/i, "");
-
-const AUTH_URL = `${API_BASE}/api/auth`;
+// The backend address comes from VITE_API_URL (see parts/authApi.ts)
 const LOGIN_URL = `${AUTH_URL}/login`;
 
 // A sleeping server can take a while to answer the first request
@@ -39,6 +34,12 @@ type LoginResponse = {
   token?: string;
   accessToken?: string;
   data?: { token?: string; accessToken?: string };
+  // The signed in user, as the backend sends it after a successful login
+  user?: {
+    firstName?: string;
+    lastName?: string;
+    email?: string;
+  };
 };
 
 const loginUser = async (
@@ -55,6 +56,9 @@ const loginUser = async (
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email, password }),
       signal: controller.signal,
+      // Lets the browser keep the login cookie the backend sends back. Without
+      // this the cookie is thrown away and the dashboard sends you back here.
+      credentials: "include",
     });
   } catch {
     throw new Error(
@@ -96,6 +100,7 @@ const postReset = async (endpoint: string, body: object) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: controller.signal,
+      credentials: "include",
     });
   } catch {
     throw new Error("Could not reach the server. Please try again.");
@@ -421,6 +426,30 @@ const SignIn = () => {
         if (token) window.localStorage.setItem(TOKEN_KEY, token);
       } catch {
         // storage blocked: carry on
+      }
+
+      // Save the name and email of the account that just signed in, so the
+      // Sidebar and the More page show the name used at sign up. This also
+      // replaces the details of anyone who used this browser before.
+      let name =
+        `${result.user?.firstName ?? ""} ${result.user?.lastName ?? ""}`.trim();
+      let accountEmail = result.user?.email;
+
+      // The login reply had no name: ask the backend who just signed in. The
+      // login cookie is already set, so this works.
+      if (!name) {
+        const me = await getMe();
+        if (!mounted.current) return;
+        if (me) {
+          name = `${me.firstName ?? ""} ${me.lastName ?? ""}`.trim();
+          accountEmail = me.email;
+        }
+      }
+
+      // Only save when there is a name, so an empty one never replaces a
+      // saved one
+      if (name) {
+        saveUser({ name, email: accountEmail || email.trim() });
       }
 
       navigate("/dashboard");

@@ -6,6 +6,7 @@ import { RiArrowDownSLine } from "react-icons/ri";
 import speed from "../assets/dashboard-speed-01.svg";
 import ThemeToggle from "../layout/ThemeToggle";
 import { clearUser, getInitials, useUser } from "../layout/UserState";
+import { logoutUser } from "../parts/authApi";
 
 type MoreProps = {
   // Called with a page path when Performance or Settings is tapped
@@ -19,13 +20,15 @@ const LOGIN_PATH = "/login";
 const More = ({ onNavigate }: MoreProps) => {
   const { pathname } = useLocation();
 
-  // The name and email saved at sign up
+  // The name and email saved at sign up (DashboardLayout refreshes them from
+  // the backend every time the dashboard opens)
   const user = useUser();
   const displayName = user?.name || "Guest";
   const displayEmail = user?.email || "";
 
   // The Log out row under the user row: opens when the name is tapped
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const userAreaRef = useRef<HTMLDivElement>(null);
   const userButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -60,9 +63,16 @@ const More = ({ onNavigate }: MoreProps) => {
     };
   }, [userMenuOpen]);
 
-  const handleLogout = () => {
-    // TODO: also call your backend's logout / clear your session token here.
+  // Signs out on the backend (clears the login cookie), then clears the saved
+  // name and email on this device and goes to the login page
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+
+    await logoutUser();
     clearUser();
+
+    setLoggingOut(false);
     setUserMenuOpen(false);
     onNavigate?.(LOGIN_PATH);
   };
@@ -153,10 +163,11 @@ const More = ({ onNavigate }: MoreProps) => {
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-3 flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-[14px] font-normal text-[#E74C3C] outline-none hover:bg-[#FDECEC] focus-visible:ring-2 focus-visible:ring-[#E74C3C]"
+              disabled={loggingOut}
+              className="mt-3 flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-[14px] font-normal text-[#E74C3C] outline-none hover:bg-[#FDECEC] focus-visible:ring-2 focus-visible:ring-[#E74C3C] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <FiLogOut size={16} aria-hidden="true" />
-              Log out
+              {loggingOut ? "Logging out..." : "Log out"}
             </button>
           </div>
         </div>

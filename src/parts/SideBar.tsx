@@ -13,6 +13,7 @@ import logo from "../assets/logo.svg";
 import ThemeToggle from "../layout/ThemeToggle";
 import { closeDrawer, useSidebar } from "../layout/sidebarState";
 import { clearUser, getInitials, useUser } from "../layout/UserState";
+import { logoutUser } from "./authApi";
 
 // One list of page paths, kept the same as the footer's (src/parts/Footer.tsx)
 // and the routes in App.tsx.
@@ -45,13 +46,15 @@ const Sidebar = () => {
   const navigate = useNavigate();
   const { desktop, drawer } = useSidebar();
 
-  // The name and email saved at sign up
+  // The name and email saved at sign up (DashboardLayout refreshes them from
+  // the backend every time the dashboard opens)
   const user = useUser();
   const displayName = user?.name || "Guest";
   const displayEmail = user?.email || "";
 
   // The Log out row under the user card: opens when the card is tapped
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const userAreaRef = useRef<HTMLDivElement>(null);
   const userButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -100,12 +103,19 @@ const Sidebar = () => {
     if (!drawer && !desktop) setUserMenuOpen(false);
   }, [drawer, desktop]);
 
-  const handleLogout = () => {
-    // TODO: also call your backend's logout / clear your session token here.
+  // Signs out on the backend (clears the login cookie), then clears the saved
+  // name and email on this device and goes to the login page
+  const handleLogout = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+
+    await logoutUser();
     clearUser();
+
+    setLoggingOut(false);
     setUserMenuOpen(false);
     closeDrawer();
-    navigate(LOGIN_PATH);
+    navigate(LOGIN_PATH, { replace: true });
   };
 
   return (
@@ -209,10 +219,11 @@ const Sidebar = () => {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="mt-2 flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-[14px] font-normal text-[#E74C3C] outline-none hover:bg-[#FDECEC] focus-visible:ring-2 focus-visible:ring-[#E74C3C]"
+                  disabled={loggingOut}
+                  className="mt-2 flex h-10 w-full cursor-pointer items-center gap-2 rounded-xl px-3 text-left text-[14px] font-normal text-[#E74C3C] outline-none hover:bg-[#FDECEC] focus-visible:ring-2 focus-visible:ring-[#E74C3C] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <FiLogOut size={16} aria-hidden="true" />
-                  Log out
+                  {loggingOut ? "Logging out..." : "Log out"}
                 </button>
               </div>
             </div>
