@@ -38,6 +38,7 @@ import {
   setThemePreference,
   useThemePreference,
 } from "../layout/Theme";
+import { useUser } from "../layout/UserState";
 
 /* ------------------------------ The profile ------------------------------ */
 
@@ -49,12 +50,12 @@ type Profile = {
   photo: string; // the picture as text (a data URL). Empty means no picture.
 };
 
-// What shows the first time, before anything has been changed. These are
-// sample values: replace them with the real user.
+// What shows before anything has been changed. The name and email always come
+// from the account (see useUser in the component below).
 const defaultProfile: Profile = {
-  firstName: "Maria",
-  lastName: "Johnson",
-  email: "Mariajohnson@gmail.com",
+  firstName: "",
+  lastName: "",
+  email: "",
   phone: "", // empty shows "---" on the page
   photo: "",
 };
@@ -752,7 +753,7 @@ const InfoRow = ({
 // Shared look of the text boxes in the edit screen
 const labelClass = "text-[14px] font-medium leading-5 text-[#121212]";
 const fieldClass =
-  "h-11 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] px-4 text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]";
+  "h-11 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] px-4 text-[16px] pointer-fine:text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]";
 
 // Everything the Tab key can land on inside a pop-up
 const FOCUSABLE =
@@ -878,7 +879,20 @@ const Settings = () => {
 
   // ---- The profile, and the edit screen that changes it ----
   // Read from the browser once, when the page opens
-  const [user, setUser] = useState<Profile>(loadProfile);
+  const [savedProfile, setUser] = useState<Profile>(loadProfile);
+  // The name and email of the account: saved at sign up and sign in, and
+  // refreshed from the backend when the dashboard opens
+  const account = useUser();
+  const [firstName = "", ...otherNames] = (account?.name ?? "")
+    .trim()
+    .split(/\s+/);
+  // Phone and picture come from this browser, name and email from the account
+  const user: Profile = {
+    ...savedProfile,
+    firstName,
+    lastName: otherNames.join(" "),
+    email: account?.email ?? "",
+  };
   // The moment of the last login, read once when the page opens
   const [lastLogin] = useState<Date>(loadLastLogin);
   const [editMounted, setEditMounted] = useState(false); // on the page
@@ -897,12 +911,6 @@ const Settings = () => {
   const draftFileRef = useRef<HTMLInputElement>(null);
 
   const fullName = `${user.firstName} ${user.lastName}`.trim();
-
-  // Save Changes works only when the names and a proper email are filled in.
-  // The phone number is optional.
-  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim());
-  const draftValid =
-    draft.firstName.trim() !== "" && draft.lastName.trim() !== "" && emailValid;
 
   const setField = (key: keyof Profile, value: string) =>
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -925,8 +933,6 @@ const Settings = () => {
 
   const saveProfile = (e: FormEvent) => {
     e.preventDefault();
-    if (!draftValid) return;
-
     // TODO: send the changes to your backend, and only run the lines below
     // once it confirms they were saved
     const next: Profile = {
@@ -1911,8 +1917,8 @@ const Settings = () => {
                       autoComplete="given-name"
                       placeholder="First Name"
                       value={draft.firstName}
-                      onChange={(e) => setField("firstName", e.target.value)}
-                      className={fieldClass}
+                      readOnly
+                      className={`${fieldClass} cursor-not-allowed text-[#73818C]`}
                     />
                   </div>
 
@@ -1926,8 +1932,8 @@ const Settings = () => {
                       autoComplete="family-name"
                       placeholder="Last Name"
                       value={draft.lastName}
-                      onChange={(e) => setField("lastName", e.target.value)}
-                      className={fieldClass}
+                      readOnly
+                      className={`${fieldClass} cursor-not-allowed text-[#73818C]`}
                     />
                   </div>
                 </div>
@@ -1943,8 +1949,8 @@ const Settings = () => {
                     autoComplete="email"
                     placeholder="Enter Email Address"
                     value={draft.email}
-                    onChange={(e) => setField("email", e.target.value)}
-                    className={fieldClass}
+                    readOnly
+                    className={`${fieldClass} cursor-not-allowed text-[#73818C]`}
                   />
                 </div>
 
@@ -1978,7 +1984,6 @@ const Settings = () => {
 
                 <button
                   type="submit"
-                  disabled={!draftValid}
                   className="h-8 cursor-pointer rounded-lg border border-[#0050B3] bg-[#1890FF] px-4 text-[14px] font-normal text-white hover:bg-[#096DD9] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Save Changes
