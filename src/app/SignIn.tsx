@@ -189,7 +189,7 @@ const toPath = (points: [number, number][]) =>
 // Shared looks
 const labelClass = "text-[14px] font-medium leading-5 text-[#121212]";
 const fieldClass =
-  "h-11 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] px-4 text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]";
+  "h-11 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] px-4 text-[16px] pointer-fine:text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]";
 
 // All four screens live on this one page and route
 type View = "signin" | "forgot" | "sent" | "newpassword";
@@ -888,7 +888,7 @@ const SignIn = () => {
                       );
                       setCodeError(false);
                     }}
-                    className="absolute inset-0 h-full w-full cursor-text opacity-0"
+                    className="absolute inset-0 h-full w-full cursor-text text-[16px] opacity-0"
                   />
                 </div>
 
