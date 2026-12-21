@@ -290,8 +290,9 @@ const statusStyles: Record<string, string> = {
 
 const labelClass =
   "text-[14px] font-medium leading-5 text-[#121212] group-data-[dark=true]:text-[#F1F4F8]";
+// Inputs use text-base (16px): iPhones zoom in on anything smaller
 const fieldClass =
-  "h-11 w-full min-w-0 rounded-xl border border-transparent bg-[#F1F4F8] px-4 text-[14px] font-normal text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF] group-data-[dark=true]:bg-[#1A2432] group-data-[dark=true]:text-[#F1F4F8] group-data-[dark=true]:placeholder:text-[#6B7A8C] group-data-[dark=true]:focus:border-[#6DB6FF]";
+  "h-11 w-full min-w-0 rounded-xl border border-transparent bg-[#F1F4F8] px-4 text-base font-normal text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF] group-data-[dark=true]:bg-[#1A2432] group-data-[dark=true]:text-[#F1F4F8] group-data-[dark=true]:placeholder:text-[#6B7A8C] group-data-[dark=true]:focus:border-[#6DB6FF]";
 
 // Chips shown under the Tags dropdown and under the filter search
 const chipClass =
@@ -420,7 +421,7 @@ const SelectField = ({
         aria-expanded={open}
         aria-controls={`${id}-list`}
         onClick={() => setOpen((prev) => !prev)}
-        className={`flex h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border bg-[#F1F4F8] px-4 text-left text-[14px] font-normal outline-none transition-colors group-data-[dark=true]:bg-[#1A2432] ${
+        className={`flex h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border bg-[#F1F4F8] px-4 text-left text-base font-normal outline-none transition-colors group-data-[dark=true]:bg-[#1A2432] ${
           open
             ? "border-[#1890FF] group-data-[dark=true]:border-[#6DB6FF]"
             : "border-transparent focus-visible:border-[#1890FF] group-data-[dark=true]:focus-visible:border-[#6DB6FF]"
@@ -1365,7 +1366,7 @@ const Data = () => {
                     type="text"
                     placeholder="Search"
                     aria-label="Search"
-                    className="block h-8 w-full min-w-0 rounded-lg border border-[#E7F0F8] px-8 py-1.25 text-[14px] font-normal text-[#121212] outline-none placeholder:text-[#73818C] focus:border-[#1890FF]"
+                    className="block h-8 w-full min-w-0 rounded-lg border border-[#E7F0F8] px-8 py-1.25 text-base leading-5 font-normal text-[#121212] outline-none placeholder:text-[#73818C] focus:border-[#1890FF]"
                   />
                 </div>
 
@@ -1724,7 +1725,7 @@ const Data = () => {
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search"
                     aria-label="Search filters"
-                    className="block h-8 w-full min-w-0 rounded-lg border border-[#E7F0F8] px-8 py-1.25 text-[14px] font-normal text-[#121212] outline-none placeholder:text-[#73818C] focus:border-[#1890FF] group-data-[dark=true]:border-[#1E2A38] group-data-[dark=true]:bg-[#1A2432] group-data-[dark=true]:text-[#F1F4F8] group-data-[dark=true]:placeholder:text-[#6B7A8C] group-data-[dark=true]:focus:border-[#6DB6FF]"
+                    className="block h-8 w-full min-w-0 rounded-lg border border-[#E7F0F8] px-8 py-1.25 text-base leading-5 font-normal text-[#121212] outline-none placeholder:text-[#73818C] focus:border-[#1890FF] group-data-[dark=true]:border-[#1E2A38] group-data-[dark=true]:bg-[#1A2432] group-data-[dark=true]:text-[#F1F4F8] group-data-[dark=true]:placeholder:text-[#6B7A8C] group-data-[dark=true]:focus:border-[#6DB6FF]"
                   />
                 </div>
 
