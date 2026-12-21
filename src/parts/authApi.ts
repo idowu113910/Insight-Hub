@@ -5,37 +5,10 @@
 // uses `credentials: "include"`. Without it the browser does not send the
 // cookie and the backend answers 401.
 
-// Used when VITE_API_URL is not set, e.g. it was not added on the hosting
-// site. Same address as SignUp.tsx and SignIn.tsx use.
-const DEFAULT_API_URL = "https://insighthub-backend-8f6u.onrender.com";
-
-// Reads VITE_API_URL and repairs the usual mistakes: quotes, a missing
-// "https://", a slash or "/api/auth" at the end, or localhost on the live site.
-// This is the same logic as getApiBaseUrl in SignUp.tsx, so all three files
-// always talk to the same server.
-const getApiBaseUrl = () => {
-  let url = ((import.meta.env.VITE_API_URL as string | undefined) ?? "")
-    .trim()
-    .replace(/^["']+|["';]+$/g, "");
-
-  let isLocal = /^(https?:\/\/)?(localhost|127\.0\.0\.1)/i.test(url);
-
-  if (!url || (import.meta.env.PROD && isLocal)) {
-    url = DEFAULT_API_URL;
-    isLocal = false;
-  }
-
-  if (!/^https?:\/\//i.test(url)) {
-    url = `${isLocal ? "http" : "https"}://${url}`;
-  }
-
-  // A live https site is not allowed to call an http address
-  if (import.meta.env.PROD) url = url.replace(/^http:/i, "https:");
-
-  return url.replace(/\/+$/, "").replace(/\/api(\/auth)?$/i, "");
-};
-
-export const AUTH_URL = `${getApiBaseUrl()}/api/auth`;
+// Requests go to this site's own address and are forwarded to Render: by
+// vercel.json on the live site, by the proxy in vite.config.ts locally. This
+// keeps the login cookie on the same site as the pages, so it isn't blocked.
+export const AUTH_URL = "/api/auth";
 
 // A sleeping server can take a while to answer the first request
 const REQUEST_TIMEOUT_MS = 60_000;

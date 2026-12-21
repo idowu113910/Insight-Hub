@@ -25,35 +25,8 @@ import { saveUser } from "../layout/UserState";
 /*                                  AUTH API                                  */
 /* ========================================================================== */
 
-// Used when VITE_API_URL is not set, e.g. it was not added on the hosting site
-const DEFAULT_API_URL = "https://insighthub-backend-8f6u.onrender.com";
-
-// Reads VITE_API_URL and repairs the usual mistakes: quotes, a missing
-// "https://", a slash or "/api/auth" at the end, or localhost on the live site
-const getApiBaseUrl = () => {
-  let url = ((import.meta.env.VITE_API_URL as string | undefined) ?? "")
-    .trim()
-    .replace(/^["']+|["';]+$/g, "");
-
-  let isLocal = /^(https?:\/\/)?(localhost|127\.0\.0\.1)/i.test(url);
-
-  if (!url || (import.meta.env.PROD && isLocal)) {
-    url = DEFAULT_API_URL;
-    isLocal = false;
-  }
-
-  if (!/^https?:\/\//i.test(url)) {
-    url = `${isLocal ? "http" : "https"}://${url}`;
-  }
-
-  // A live https site is not allowed to call an http address
-  if (import.meta.env.PROD) url = url.replace(/^http:/i, "https:");
-
-  return url.replace(/\/+$/, "").replace(/\/api(\/auth)?$/i, "");
-};
-
-// Register, verify and resend all use this one address
-const API_URL = `${getApiBaseUrl()}/api/auth`;
+// Register, verify and resend all use this one address. See parts/authApi.ts
+const API_URL = "/api/auth";
 
 // A sleeping server can take a while to answer the first request
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -740,7 +713,7 @@ const CountryDropdown = ({ id, value, onChange }: CountryDropdownProps) => {
               setActiveIndex(0);
             }}
             onKeyDown={onSearchKeyDown}
-            className="h-9 w-full min-w-0 rounded-lg border border-[#E7F0F8] bg-[#F8FAFC] px-3 text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]"
+            className="h-9 w-full min-w-0 rounded-lg border border-[#E7F0F8] bg-[#F8FAFC] px-3 text-[16px] pointer-fine:text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]"
           />
         </div>
 
@@ -1246,8 +1219,14 @@ const SignUp = () => {
 
     // Full phone number, e.g. "+2349012345678": only digits are kept and a
     // leading 0 is dropped
-    const digits = phone.replace(/\D/g, "").replace(/^0+/, "");
-    const fullPhone = digits ? `${dialCode}${digits}` : "";
+    const raw = phone.trim();
+    const digits = raw.replace(/\D/g, "").replace(/^0+/, "");
+    // A number typed with "+" already has its country code
+    const fullPhone = !digits
+      ? ""
+      : raw.startsWith("+")
+        ? `+${digits}`
+        : `${dialCode}${digits}`;
     const address = email.trim();
 
     setSubmitting(true);
@@ -1555,7 +1534,7 @@ const SignUp = () => {
                         autoComplete="tel-national"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="ml-3 h-full min-w-0 flex-1 bg-transparent text-[14px] font-medium text-[#121212] outline-none"
+                        className="ml-3 h-full min-w-0 flex-1 bg-transparent text-[16px] pointer-fine:text-[14px] font-medium text-[#121212] outline-none"
                       />
                     </div>
                   </div>
