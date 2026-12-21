@@ -248,7 +248,7 @@ const toPath = (points: [number, number][]) =>
 // Shared looks
 const labelClass = "text-[14px] font-medium leading-5 text-[#121212]";
 const fieldClass =
-  "h-11 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] px-4 text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]";
+  "h-11 w-full min-w-0 rounded-xl border border-[#E7F0F8] bg-[#F8FAFC] px-4 text-base font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]";
 const socialClass =
   "flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#E7F0F8] bg-[#F1F4F8] px-4 text-[14px] font-normal text-[#121212] shadow-[0_1px_2px_0_rgba(0,0,0,0.05)]";
 
@@ -713,7 +713,7 @@ const CountryDropdown = ({ id, value, onChange }: CountryDropdownProps) => {
               setActiveIndex(0);
             }}
             onKeyDown={onSearchKeyDown}
-            className="h-9 w-full min-w-0 rounded-lg border border-[#E7F0F8] bg-[#F8FAFC] px-3 text-[16px] pointer-fine:text-[14px] font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]"
+            className="h-9 w-full min-w-0 rounded-lg border border-[#E7F0F8] bg-[#F8FAFC] px-3 text-base font-medium text-[#121212] outline-none placeholder:text-[#C6CCD3] focus:border-[#1890FF]"
           />
         </div>
 
@@ -1534,7 +1534,7 @@ const SignUp = () => {
                         autoComplete="tel-national"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        className="ml-3 h-full min-w-0 flex-1 bg-transparent text-[16px] pointer-fine:text-[14px] font-medium text-[#121212] outline-none"
+                        className="ml-3 h-full min-w-0 flex-1 bg-transparent text-base font-medium text-[#121212] outline-none"
                       />
                     </div>
                   </div>
