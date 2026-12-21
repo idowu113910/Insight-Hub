@@ -902,9 +902,15 @@ const Settings = () => {
   };
   // The moment of the last login, read once when the page opens
   const [lastLogin] = useState<Date>(loadLastLogin);
-  const [editMounted, setEditMounted] = useState(false); // on the page
-  const [editShown, setEditShown] = useState(false); // faded in
-  const [draft, setDraft] = useState<Profile>(defaultProfile);
+  const [editMounted, setEditMounted] = useRefreshState(
+    "settings-editMounted",
+    false,
+  ); // on the page
+  const [editShown, setEditShown] = useState(editMounted); // faded in
+  const [draft, setDraft] = useRefreshState<Profile>(
+    "settings-draft",
+    defaultProfile,
+  );
 
   // Messages under the two Update buttons (page and edit screen)
   const [pageError, setPageError] = useState("");
@@ -1001,11 +1007,14 @@ const Settings = () => {
   };
 
   // ---- The Delete / Deactivate pop-up ----
-  const [confirmKind, setConfirmKind] = useState<"delete" | "deactivate">(
-    "delete",
-  );
-  const [confirmMounted, setConfirmMounted] = useState(false); // on the page
-  const [confirmShown, setConfirmShown] = useState(false); // faded in
+  const [confirmKind, setConfirmKind] = useRefreshState<
+    "delete" | "deactivate"
+  >("settings-confirmKind", "delete");
+  const [confirmMounted, setConfirmMounted] = useRefreshState(
+    "settings-confirmMounted",
+    false,
+  ); // on the page
+  const [confirmShown, setConfirmShown] = useState(confirmMounted); // faded in
   const [busy, setBusy] = useState(false); // the action is running
   const [confirmError, setConfirmError] = useState("");
 
@@ -1078,8 +1087,11 @@ const Settings = () => {
   };
 
   // ---- The Change Password pop-up ----
-  const [pwMounted, setPwMounted] = useState(false); // on the page
-  const [pwShown, setPwShown] = useState(false); // faded in
+  const [pwMounted, setPwMounted] = useRefreshState(
+    "settings-pwMounted",
+    false,
+  ); // on the page
+  const [pwShown, setPwShown] = useState(pwMounted); // faded in
   const pwRef = useRef<HTMLDivElement>(null);
   const pwTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pwButtonRef = useRef<HTMLButtonElement>(null);
@@ -1121,8 +1133,11 @@ const Settings = () => {
   };
 
   // ---- The verification code pop-up (opens from Change Password) ----
-  const [verifyMounted, setVerifyMounted] = useState(false); // on the page
-  const [verifyShown, setVerifyShown] = useState(false); // faded in
+  const [verifyMounted, setVerifyMounted] = useRefreshState(
+    "settings-verifyMounted",
+    false,
+  ); // on the page
+  const [verifyShown, setVerifyShown] = useState(verifyMounted); // faded in
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [seconds, setSeconds] = useState(RESEND_SECONDS);
   const [focusedBox, setFocusedBox] = useState(-1);

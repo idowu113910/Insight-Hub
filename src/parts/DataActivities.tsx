@@ -640,7 +640,10 @@ const DataActivities = ({
   const recordOpen = viewed !== undefined;
 
   // ---- Delete modal and notification ----
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleteId, setDeleteId] = useRefreshState<string | null>(
+    "activities-deleteId",
+    null,
+  );
   const [toast, setToast] = useState<Toast | null>(null);
   const cancelDeleteRef = useRef<HTMLButtonElement>(null);
   const confirmDeleteRef = useRef<HTMLButtonElement>(null);
@@ -652,14 +655,20 @@ const DataActivities = ({
   const editOpenerRef = useRef<HTMLElement | null>(null);
 
   // ---- Filters modal ----
-  const [filtersMounted, setFiltersMounted] = useState(false); // on the page
-  const [filtersShown, setFiltersShown] = useState(false); // faded in
+  const [filtersMounted, setFiltersMounted] = useRefreshState(
+    "activities-filtersMounted",
+    false,
+  ); // on the page
+  const [filtersShown, setFiltersShown] = useState(filtersMounted); // faded in
   const [applied, setApplied] = useRefreshState<Selection>(
     "activities-applied",
     {},
   ); // what Done saved
-  const [draft, setDraft] = useState<Selection>({}); // what is ticked right now
-  const [activeSection, setActiveSection] = useState<FilterId>("tags");
+  const [draft, setDraft] = useRefreshState<Selection>("activities-draft", {}); // what is ticked right now
+  const [activeSection, setActiveSection] = useRefreshState<FilterId>(
+    "activities-activeSection",
+    "tags",
+  );
   const [query, setQuery] = useState("");
 
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
@@ -668,15 +677,24 @@ const DataActivities = ({
 
   // ---- Edit Record modal (opened by Upload and Edit) ----
   // null means a new upload, otherwise the id of the record being edited
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useRefreshState<string | null>(
+    "activities-editingId",
+    null,
+  );
   const [titleError, setTitleError] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const statusButtonRef = useRef<HTMLButtonElement>(null);
   const statusListRef = useRef<HTMLUListElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [editMounted, setEditMounted] = useState(false); // on the page
-  const [editShown, setEditShown] = useState(false); // faded in
-  const [record, setRecord] = useState<RecordForm>(initialRecord);
+  const [editMounted, setEditMounted] = useRefreshState(
+    "activities-editMounted",
+    false,
+  ); // on the page
+  const [editShown, setEditShown] = useState(editMounted); // faded in
+  const [record, setRecord] = useRefreshState<RecordForm>(
+    "activities-record",
+    initialRecord,
+  );
 
   const uploadButtonRef = useRef<HTMLButtonElement>(null);
   const editDialogRef = useRef<HTMLDivElement>(null);

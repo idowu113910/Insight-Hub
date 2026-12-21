@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import dashbaord from "../assets/dashboard.svg";
 import data from "../assets/data management.svg";
 import analytict from "../assets/Analytict.svg";
 import more from "../assets/More.svg";
 import More from "../app/More";
+import { useRefreshState } from "../layout/useRefreshState";
 
 // The page each item goes to. Change a path here if your routes are different.
 const DASHBOARD_PATH = "/dashboard";
@@ -26,7 +27,10 @@ const Footer = () => {
 
   // The page the More card was opened on. Because it is tied to the page, the
   // card closes by itself when the page changes (even with the back button).
-  const [openPath, setOpenPath] = useState<string | null>(null);
+  const [openPath, setOpenPath] = useRefreshState<string | null>(
+    "footer-openPath",
+    null,
+  );
   const moreOpen = openPath === pathname;
 
   const closeMore = () => setOpenPath(null);
@@ -47,7 +51,7 @@ const Footer = () => {
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [moreOpen]);
+  }, [moreOpen, setOpenPath]);
 
   // Goes to a page, and closes the card first. The More card uses this for
   // Performance and Settings, so tapping Settings opens the Settings page.
