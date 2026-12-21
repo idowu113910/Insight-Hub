@@ -82,6 +82,10 @@ type NotificationBellProps = {
 //   - 768px and up: it is a 480px card right under the bell
 // It closes with the X button, the Escape key, a tap outside the card (768px
 // and up), or a change of page.
+// Remembers that the panel is open, so a refresh brings it back. The prefix
+// matches useRefreshState, so logging out clears it too.
+const OPEN_KEY = "insightshub-view:bell-open";
+
 const NotificationBell = ({ onViewAll }: NotificationBellProps) => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -115,6 +119,34 @@ const NotificationBell = ({ onViewAll }: NotificationBellProps) => {
     place();
     setOpen(true);
   };
+
+  // Reopen after a refresh. Only the bell that is on screen does this, because
+  // a page can hold more than one (phone, tablet and desktop bars).
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        if (window.sessionStorage.getItem(OPEN_KEY) !== "yes") return;
+      } catch {
+        return; // storage blocked
+      }
+      if (!bellRef.current?.getBoundingClientRect().width) return;
+      place();
+      setOpen(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [place]);
+
+  // A refresh skips the cleanup, so the note stays. Closing the panel or
+  // leaving the page runs it and removes the note.
+  useEffect(() => {
+    if (!open) return;
+    try {
+      window.sessionStorage.setItem(OPEN_KEY, "yes");
+    } catch {
+      return;
+    }
+    return () => window.sessionStorage.removeItem(OPEN_KEY);
+  }, [open]);
 
   // Makes the bell work on EVERY page. Some pages put a transparent layer
   // over the top bar (a hero, a sticky header, an animated wrapper), which
