@@ -27,6 +27,7 @@ import {
 import { RiDeleteBin6Line } from "react-icons/ri";
 import { MdOutlineModeEdit } from "react-icons/md";
 import ex from "../assets/export.svg";
+import { useRefreshState } from "../layout/useRefreshState";
 
 // Tabs above the search. Every tab shows a count that tallies with the
 // uploaded records (All = every record, the others = records with that status).
@@ -592,8 +593,11 @@ const DataActivities = ({
   onConnect,
   onRecordOpenChange,
 }: DataActivitiesProps) => {
-  const [activeTab, setActiveTab] = useState("all");
-  const [page, setPage] = useState(1);
+  const [activeTab, setActiveTab] = useRefreshState(
+    "activities-activeTab",
+    "all",
+  );
+  const [page, setPage] = useRefreshState("activities-page", 1);
 
   // This wrapper paints the page colour, so the dark-mode check can read it
   const rootRef = useRef<HTMLDivElement>(null);
@@ -624,8 +628,14 @@ const DataActivities = ({
   const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? "";
 
   // ---- Record Details screen (opened by the three dots) ----
-  const [viewedId, setViewedId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<DetailTab>("overview");
+  const [viewedId, setViewedId] = useRefreshState<string | null>(
+    "activities-viewedId",
+    null,
+  );
+  const [detailTab, setDetailTab] = useRefreshState<DetailTab>(
+    "activities-detailTab",
+    "overview",
+  );
   const viewed = rows.find((row) => row.id === viewedId);
   const recordOpen = viewed !== undefined;
 
@@ -644,7 +654,10 @@ const DataActivities = ({
   // ---- Filters modal ----
   const [filtersMounted, setFiltersMounted] = useState(false); // on the page
   const [filtersShown, setFiltersShown] = useState(false); // faded in
-  const [applied, setApplied] = useState<Selection>({}); // what Done saved
+  const [applied, setApplied] = useRefreshState<Selection>(
+    "activities-applied",
+    {},
+  ); // what Done saved
   const [draft, setDraft] = useState<Selection>({}); // what is ticked right now
   const [activeSection, setActiveSection] = useState<FilterId>("tags");
   const [query, setQuery] = useState("");

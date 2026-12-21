@@ -31,6 +31,7 @@ import gsap from "gsap";
 import { saveConnected, useConnected } from "../parts/Connection";
 import { RiDeleteBin6Line } from "react-icons/ri";
 import { MdOutlineModeEdit } from "react-icons/md";
+import { useRefreshState } from "../layout/useRefreshState";
 
 // Tabs above the search. Every tab shows a count that tallies with the
 // uploaded records (All = every record, the others = records with that status).
@@ -542,14 +543,14 @@ const useIsDark = (ref: RefObject<HTMLElement | null>) => {
 
 // The footer comes from AppLayout. The top bar is rendered here.
 const Data = () => {
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useRefreshState("data-activeTab", "all");
 
   // ---- Connected state: shared with the Dashboard (same saved value) ----
   const connected = useConnected();
   // True only when Connect was pressed on this page, so the animation plays
   // then and not when you simply arrive here or refresh
   const [justConnected, setJustConnected] = useState(false);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useRefreshState("data-page", 1);
   const rootRef = useRef<HTMLDivElement>(null);
   const isDark = useIsDark(rootRef);
 
@@ -578,8 +579,14 @@ const Data = () => {
   const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? "";
 
   // ---- Record Details screen (opened by the three dots) ----
-  const [viewedId, setViewedId] = useState<string | null>(null);
-  const [detailTab, setDetailTab] = useState<DetailTab>("overview");
+  const [viewedId, setViewedId] = useRefreshState<string | null>(
+    "data-viewedId",
+    null,
+  );
+  const [detailTab, setDetailTab] = useRefreshState<DetailTab>(
+    "data-detailTab",
+    "overview",
+  );
   const viewed = rows.find((row) => row.id === viewedId);
   const recordOpen = viewed !== undefined;
 
@@ -598,7 +605,7 @@ const Data = () => {
   // ---- Filters modal ----
   const [filtersMounted, setFiltersMounted] = useState(false); // on the page
   const [filtersShown, setFiltersShown] = useState(false); // faded in
-  const [applied, setApplied] = useState<Selection>({}); // what Done saved
+  const [applied, setApplied] = useRefreshState<Selection>("data-applied", {}); // what Done saved
   const [draft, setDraft] = useState<Selection>({}); // what is ticked right now
   const [activeSection, setActiveSection] = useState<FilterId>("tags");
   const [query, setQuery] = useState("");

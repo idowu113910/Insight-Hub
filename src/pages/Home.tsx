@@ -19,6 +19,7 @@ import { GoPlus } from "react-icons/go";
 import { GoX } from "react-icons/go";
 import laptop3 from "../assets/laptop 3.svg";
 import { useNavigate } from "react-router-dom";
+import { useRefreshState } from "../layout/useRefreshState";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -266,7 +267,10 @@ const Home = () => {
   const previous = () => setActive((i) => (i - 1 + total) % total);
   const next = () => setActive((i) => (i + 1) % total);
 
-  const [openIndex, setOpenIndex] = useState<number | null>(0); // first item open by default
+  const [openIndex, setOpenIndex] = useRefreshState<number | null>(
+    "landing-openIndex",
+    0,
+  ); // first item open by default
 
   const toggle = (index: number) => {
     setOpenIndex(openIndex === index ? null : index);

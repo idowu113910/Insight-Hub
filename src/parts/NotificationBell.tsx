@@ -7,6 +7,7 @@ import { RiDeleteBin6Line } from "react-icons/ri";
 import clock from "../assets/time.svg";
 import check from "../assets/mark.svg";
 import yellow from "../assets/yellow color.svg";
+import { useRefreshState } from "../layout/useRefreshState";
 
 type Tag = "high" | "pending" | "resolved";
 type Filter = "all" | Tag;
@@ -84,7 +85,7 @@ type NotificationBellProps = {
 const NotificationBell = ({ onViewAll }: NotificationBellProps) => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useRefreshState<Filter>("bell-filter", "all");
   const [alerts, setAlerts] = useState(initialAlerts);
   const [pos, setPos] = useState({ top: 64, right: 16 });
   const bellRef = useRef<HTMLButtonElement>(null);

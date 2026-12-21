@@ -10,6 +10,7 @@ import dot from "../assets/webp/dot.webp";
 import unlock from "../assets/webp/unlock frame.webp";
 import babyIpad from "../assets/webp/Baby image ipad.webp";
 import babyDesktop from "../assets/webp/Baby image desktop.webp";
+import { useRefreshState } from "../layout/useRefreshState";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -80,7 +81,10 @@ const plans = [
 const toSrcSet = (url: string) => url.replace(/ /g, "%20");
 
 const Pricing = () => {
-  const [billing, setBilling] = useState<Billing>("annually");
+  const [billing, setBilling] = useRefreshState<Billing>(
+    "pricing-billing",
+    "annually",
+  );
   const pageRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 

@@ -15,6 +15,7 @@ import { GoCheck, GoChevronDown } from "react-icons/go";
 import { LuArrowUpDown, LuDownload } from "react-icons/lu";
 import { IoIosSearch } from "react-icons/io";
 import trend from "../assets/chart 2.svg";
+import { useRefreshState } from "../layout/useRefreshState";
 
 /* ------------------------------ Sample data ------------------------------ */
 // All of this is sample data. It comes from your backend once it is connected.
@@ -487,10 +488,13 @@ const activityRows = Array.from({ length: 10 }, (_, id) => ({
 // The sidebar (from 1024px up) and the footer come from the layouts around
 // this page. The top bar is rendered here, on every screen size.
 export const Performance = () => {
-  const [selected, setSelected] = useState(0); // the time range
+  const [selected, setSelected] = useRefreshState("performance-selected", 0); // the time range
   const [open, setOpen] = useState(false); // is the range list open
-  const [activeMetric, setActiveMetric] = useState("throughput");
-  const [page, setPage] = useState(1); // current page of Recent Data Activity
+  const [activeMetric, setActiveMetric] = useRefreshState(
+    "performance-activeMetric",
+    "throughput",
+  );
+  const [page, setPage] = useRefreshState("performance-page", 1); // current page of Recent Data Activity
   const [tip, setTip] = useState<TipState | null>(null); // the hover state
   const menuRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);

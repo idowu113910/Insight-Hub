@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { clearRefreshState } from "./useRefreshState";
 
 export type User = {
   name: string;
@@ -36,6 +37,7 @@ export function saveUser(user: User) {
 
 // Call this on log out
 export function clearUser() {
+  clearRefreshState();
   current = null;
   try {
     localStorage.removeItem(KEY);

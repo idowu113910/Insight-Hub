@@ -39,6 +39,7 @@ import {
   useThemePreference,
 } from "../layout/Theme";
 import { useUser } from "../layout/UserState";
+import { useRefreshState } from "../layout/useRefreshState";
 
 /* ------------------------------ The profile ------------------------------ */
 
@@ -823,10 +824,16 @@ const RESEND_SECONDS = 30;
 // The top bar (NavBar) is on top of the page. The footer comes from AppLayout.
 const Settings = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("account");
+  const [activeTab, setActiveTab] = useRefreshState(
+    "settings-activeTab",
+    "account",
+  );
   // Phones show one screen at a time: the menu, or the page you tapped.
   // From 768px up both are always on screen, so this only matters on phones.
-  const [screen, setScreen] = useState<"menu" | "detail">("menu");
+  const [screen, setScreen] = useRefreshState<"menu" | "detail">(
+    "settings-screen",
+    "menu",
+  );
   const current = tabs.find((tab) => tab.id === activeTab) ?? tabs[0];
 
   // Notifications, Preferences, Data & Privacy and Integrations start with a

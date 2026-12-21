@@ -16,6 +16,7 @@ import NotificationBell from "../parts/NotificationBell";
 // The Recent Data Activity card: tabs, search, filters, table, row actions,
 // Record Details, edit / delete, upload, export and pagination
 import DataActivities from "../parts/DataActivities";
+import { useRefreshState } from "../layout/useRefreshState";
 
 const ranges = [
   {
@@ -271,7 +272,7 @@ const CountUp = ({
 // the page background and the wrapper around <Outlet />. So this component
 // only holds the top bar and the page body.
 const MainHome = () => {
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useRefreshState("home-selected", 0);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
