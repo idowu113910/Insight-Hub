@@ -156,7 +156,6 @@ const Navbar = () => {
           </nav>
 
           {/* Desktop buttons */}
-          {/* Desktop buttons */}
           <div className="hidden items-center gap-5 xl:flex">
             <Link
               to="/login"
@@ -209,7 +208,7 @@ const Navbar = () => {
         aria-hidden={!open}
         className="invisible fixed inset-0 z-10 flex flex-col bg-white pt-14 md:pt-17 xl:hidden"
       >
-        <nav className="flex flex-1 flex-col items-center gap-4.5 overflow-y-auto pt-10">
+        <nav className="flex min-h-0 flex-1 flex-col items-center gap-4.5 overflow-y-auto pt-10">
           {links.map((link) => (
             <NavLink
               key={link.label}
@@ -226,20 +225,26 @@ const Navbar = () => {
             </NavLink>
           ))}
         </nav>
-        <Link
-          to="/login"
-          onClick={() => setOpen(false)}
-          className="flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#E7F0F8] bg-white text-[14px] font-medium text-[#1A1A1A]"
-        >
-          Login
-        </Link>
-        <Link
-          to="/signup"
-          onClick={() => setOpen(false)}
-          className="flex h-8 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] text-[14px] font-normal text-white"
-        >
-          Get Started for Free
-        </Link>
+        {/* Buttons: space at the sides, between them and below them. The
+            bottom padding also clears the iPhone home bar. */}
+        <div className="flex shrink-0 flex-col gap-3 px-4 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-8">
+          <Link
+            to="/login"
+            data-menu-item
+            onClick={() => setOpen(false)}
+            className="flex h-10 w-full cursor-pointer items-center justify-center rounded-lg border border-[#E7F0F8] bg-white text-[14px] font-medium text-[#1A1A1A]"
+          >
+            Login
+          </Link>
+          <Link
+            to="/signup"
+            data-menu-item
+            onClick={() => setOpen(false)}
+            className="flex h-10 w-full cursor-pointer items-center justify-center rounded-lg border border-[#0050B3] bg-[#1890FF] text-[14px] font-medium text-white"
+          >
+            Get Started for Free
+          </Link>
+        </div>
       </div>
     </header>
   );
